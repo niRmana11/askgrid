@@ -173,6 +173,7 @@ describe('App dataset workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Show how this was calculated/i }))
     expect(screen.getByText('Summary Calculation')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Download PNG' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark answer helpful' }))
     await waitFor(() => {

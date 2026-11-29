@@ -1,13 +1,50 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AskGrid — Don't Scroll, Just Ask.</title>
-  </head>
-  <body class="bg-slate-950 text-slate-100 antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AskGrid — Free AI Excel (.xlsx) &amp; CSV Analyst</title>
+  <meta name="description"
+    content="Upload any Excel (.xlsx) or CSV spreadsheet and ask questions in plain English. Get instant verified charts and exact calculations without sending your rows to AI. Free, no signup." />
+  <link rel="canonical" href="https://askgrid.pages.dev/" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://askgrid.pages.dev/" />
+  <meta property="og:title" content="AskGrid — Ask Your Excel &amp; CSV Anything. Trust Every Number." />
+  <meta property="og:description"
+    content="Privacy-first AI spreadsheet analyst. Zero raw rows sent to AI, deterministic Python math, instant charts, and a clear audit trail." />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AskGrid — Free AI Excel &amp; CSV Analyst" />
+  <meta name="twitter:description"
+    content="Upload .xlsx or .csv, ask in plain English, get verified charts with zero AI math hallucinations." />
+
+  <!-- Structured Data for Google Search -->
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "AskGrid",
+        "url": "https://askgrid.pages.dev/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Privacy-first AI spreadsheet analyst for Excel (.xlsx) and CSV files with deterministic calculations and verifiable audit trails."
+      }
+    </script>
+</head>
+
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>
