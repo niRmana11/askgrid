@@ -100,7 +100,7 @@ describe('App dataset workspace', () => {
     // Delete session cleanly
     fireEvent.click(screen.getByRole('button', { name: 'Delete Session Data' }))
     await waitFor(() => {
-      expect(screen.getByText('Drop your CSV file here')).toBeInTheDocument()
+      expect(screen.getByText('Drop your CSV or Excel (.xlsx) file here')).toBeInTheDocument()
     })
   })
 
@@ -173,10 +173,21 @@ describe('App dataset workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Show how this was calculated/i }))
     expect(screen.getByText('Summary Calculation')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Download PNG' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark answer helpful' }))
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(3)
     })
+  })
+
+  it('opens and closes the AskGrid Pro early access waitlist modal', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Pro · Early Access/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Saved Work & Weekly Reports')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Pro waitlist dialog' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

@@ -7,9 +7,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "defusedxml>=0.7.1",
     "fastapi>=0.165.0",
     "google-genai>=3.6.1",
     "numpy>=2.5.5",
+    "openpyxl>=3.1.5",
     "pandas>=3.1.1",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
@@ -27,6 +29,7 @@ dev = [
     "pip-audit>=2.10.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 [tool.ruff]

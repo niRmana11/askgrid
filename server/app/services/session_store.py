@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.dataset import DatasetProfile
 
@@ -18,6 +18,8 @@ class SessionMeta(BaseModel):
     filename: str
     is_sample: bool
     expires_at: str
+    available_sheets: list[str] = Field(default_factory=list)
+    active_sheet: str | None = None
     profile: DatasetProfile
 
 
@@ -63,6 +65,8 @@ class EphemeralSessionStore:
         *,
         filename: str | None,
         is_sample: bool = False,
+        available_sheets: list[str] | None = None,
+        active_sheet: str | None = None,
     ) -> SessionMeta:
         self.cleanup_expired()
         session_id = str(uuid.uuid4())
@@ -73,6 +77,8 @@ class EphemeralSessionStore:
             is_sample=is_sample,
             expires_at=expires_at,
             profile=profile,
+            available_sheets=available_sheets or [],
+            active_sheet=active_sheet,
         )
         self._csv_path(session_id).write_bytes(raw_bytes)
         self._meta_path(session_id).write_text(meta.model_dump_json(), encoding="utf-8")

@@ -12,6 +12,7 @@ import { AskWorkspace, type QAItem } from './components/AskWorkspace'
 import { DataPreviewTable } from './components/DataPreviewTable'
 import { ColumnsExplorer, ProfileSummary } from './components/ProfileSummary'
 import { UploadPanel } from './components/UploadPanel'
+import { ProWaitlistModal } from './components/ProWaitlistModal'
 import type { DatasetSessionResponse } from './types/api'
 
 type WorkspaceTab = 'ask' | 'preview' | 'columns'
@@ -25,12 +26,15 @@ function App() {
   const [qaHistory, setQaHistory] = useState<QAItem[]>([])
   const [isAsking, setIsAsking] = useState(false)
   const [askError, setAskError] = useState<string | null>(null)
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null)
+  const [showProModal, setShowProModal] = useState(false)
 
-  const handleUploadFile = async (file: File) => {
+  const handleUploadFile = async (file: File, sheetName?: string) => {
     setIsLoading(true)
     setErrorMessage(null)
     try {
-      const result = await uploadCsv(file)
+      const result = await uploadCsv(file, sheetName)
+      setUploadedFile(file)
       setSession(result)
       setActiveTab('ask')
       setQaHistory([])
@@ -50,6 +54,7 @@ function App() {
     try {
       const result = await loadSampleDataset()
       setSession(result)
+      setUploadedFile(null)
       setActiveTab('ask')
       setQaHistory([])
       setAskError(null)
@@ -69,6 +74,7 @@ function App() {
     try {
       await deleteDatasetSession(session.session_id)
       setSession(null)
+      setUploadedFile(null)
       setActiveTab('ask')
       setQaHistory([])
       setAskError(null)
@@ -106,14 +112,24 @@ function App() {
       <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/90 backdrop-blur px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <img src="/icon.svg" alt="" className="h-7 w-7" />
             <span className="text-2xl font-bold tracking-tight text-white">AskGrid</span>
             <span className="text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 px-2.5 py-1 border border-emerald-500/30">
               Beta
             </span>
           </div>
-          <span className="text-sm sm:text-base text-slate-300 font-medium">
-            Don&apos;t Scroll, Just Ask.
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-sm text-slate-300 font-medium">
+              Don&apos;t Scroll, Just Ask.
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowProModal(true)}
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
+            >
+              Pro · Early Access
+            </button>
+          </div>
         </div>
       </header>
 
@@ -140,7 +156,11 @@ function App() {
               <ProfileSummary
                 session={session}
                 isDeleting={isDeleting}
+                isSwitchingSheet={isLoading}
                 onDeleteSession={handleDeleteSession}
+                onSelectSheet={
+                  uploadedFile ? (sheet) => void handleUploadFile(uploadedFile, sheet) : undefined
+                }
               />
 
               <nav
@@ -150,33 +170,30 @@ function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('ask')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'ask'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'ask'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Ask Questions{qaHistory.length > 0 ? ` (${qaHistory.length})` : ''}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('preview')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'preview'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'preview'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Data Preview ({session.profile.row_count.toLocaleString()} rows)
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('columns')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'columns'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'columns'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Columns &amp; Types ({session.profile.column_count})
                 </button>
@@ -208,9 +225,17 @@ function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 px-6 py-5 text-center text-sm text-slate-400">
-        AskGrid Free Beta · Private, verified spreadsheet answers · Excel (.xlsx), saved history
-        &amp; exports coming soon
+        AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers ·{' '}
+        <button
+          type="button"
+          onClick={() => setShowProModal(true)}
+          className="font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+        >
+          Join AskGrid Pro Waitlist
+        </button>
       </footer>
+
+      <ProWaitlistModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
     </div>
   )
 }

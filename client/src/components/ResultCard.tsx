@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
-import type { AnalysisResponse } from '../types/api'
+import type { AnalysisResponse, ChartType } from '../types/api'
+import { downloadChartAsPng } from '../utils/exportChartPng'
 import { ResultChart } from './ResultChart'
 
 interface ResultCardProps {
@@ -22,10 +23,27 @@ const HUMAN_OP_LABELS: Record<string, string> = {
   quality_report: 'Data Quality Check',
 }
 
+const EXPORTABLE_CHARTS = new Set<ChartType>([
+  'bar',
+  'horizontal_bar',
+  'line',
+  'histogram',
+  'scatter',
+  'delta',
+])
+
 export function ResultCard({ question, response, onFeedback }: ResultCardProps) {
   const [showAudit, setShowAudit] = useState(false)
   const [rated, setRated] = useState<'up' | 'down' | null>(null)
   const [copied, setCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const chartContainerRef = useRef<HTMLDivElement>(null)
+
+  const canDownloadChart = Boolean(
+    response.chart &&
+    EXPORTABLE_CHARTS.has(response.chart.chart_type) &&
+    response.chart.points.length > 0,
+  )
 
   const handleRate = async (isHelpful: boolean) => {
     const op = response.audit?.operation ?? response.status
@@ -48,21 +66,31 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
     }
   }
 
+  const handleDownloadPng = async () => {
+    if (!chartContainerRef.current || downloading) return
+    setDownloading(true)
+    try {
+      await downloadChartAsPng(chartContainerRef.current, response.headline)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const badge =
     response.status === 'ok'
       ? {
-          label: 'Verified Answer',
-          cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-        }
+        label: 'Verified Answer',
+        cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      }
       : response.status === 'clarification_needed'
         ? {
-            label: 'Needs Clarification',
-            cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-          }
+          label: 'Needs Clarification',
+          cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        }
         : {
-            label: 'Not Supported Yet',
-            cls: 'bg-slate-700/70 text-slate-200 border-slate-600',
-          }
+          label: 'Not Supported Yet',
+          cls: 'bg-slate-700/70 text-slate-200 border-slate-600',
+        }
 
   return (
     <article className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-5 shadow-lg shadow-black/20">
@@ -75,6 +103,16 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
           <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${badge.cls}`}>
             {badge.label}
           </span>
+          {canDownloadChart && (
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={() => void handleDownloadPng()}
+              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50 cursor-pointer"
+            >
+              {downloading ? 'Saving...' : 'Download PNG'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleCopy()}
@@ -83,6 +121,7 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             {copied ? 'Copied!' : 'Copy'}
           </button>
         </div>
+
       </div>
 
       <div className="space-y-1.5">
@@ -97,7 +136,9 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
         )}
       </div>
 
-      <ResultChart chart={response.chart} rows={response.rows} data={response.data} />
+      <div ref={chartContainerRef}>
+        <ResultChart chart={response.chart} rows={response.rows} data={response.data} />
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
         {response.audit ? (
@@ -119,11 +160,10 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             disabled={rated !== null}
             onClick={() => void handleRate(true)}
             aria-label="Mark answer helpful"
-            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-              rated === 'up'
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
-            }`}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'up'
+              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+              : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
+              }`}
           >
             Correct
           </button>
@@ -132,11 +172,10 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             disabled={rated !== null}
             onClick={() => void handleRate(false)}
             aria-label="Mark answer wrong"
-            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-              rated === 'down'
-                ? 'border-rose-400 bg-rose-500/20 text-rose-200'
-                : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
-            }`}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'down'
+              ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+              : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
+              }`}
           >
             Wrong
           </button>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Grid with sparkle">
+  <defs>
+    <linearGradient id="frame" x1="1" y1="0" x2="15" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1FBF85"/>
+      <stop offset="1" stop-color="#0A7A4E"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="8.25" y1="8.25" x2="14.75" y2="14.75" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F2FFF9"/>
+      <stop offset="1" stop-color="#5CF2BE"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame -->
+  <rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="#06130E" stroke="url(#frame)"/>
+  <!-- Grid cells (2px gutter, 1px inner padding) -->
+  <g fill="#1FC98A" fill-opacity="0.85">
+    <rect x="2" y="2" width="5" height="5" rx="1"/>
+    <rect x="9" y="2" width="5" height="5" rx="1"/>
+    <rect x="2" y="9" width="5" height="5" rx="1"/>
+  </g>
+  <!-- Sparkle -->
+  <path fill="url(#spark)" d="M11.5 8.25C11.8 10.2 12.8 11.2 14.75 11.5C12.8 11.8 11.8 12.8 11.5 14.75C11.2 12.8 10.2 11.8 8.25 11.5C10.2 11.2 11.2 10.2 11.5 8.25Z"/>
+</svg>
