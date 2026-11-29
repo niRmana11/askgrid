@@ -34,13 +34,15 @@ class DatasetProfile(BaseModel):
 
 
 class DatasetSessionResponse(BaseModel):
-    """Returned after uploading a CSV, loading sample data, or fetching a session."""
+    """Returned after uploading a file, loading sample data, or fetching a session."""
 
     session_id: str
     filename: str
     is_sample: bool = False
     expires_at: str
     privacy_notice: str
+    available_sheets: list[str] = Field(default_factory=list)
+    active_sheet: str | None = None
     profile: DatasetProfile
 
 
