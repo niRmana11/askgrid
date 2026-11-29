@@ -35,9 +35,12 @@ async function parseResponse<T>(response: Response): Promise<T> {
     return (await response.json()) as T
 }
 
-export async function uploadCsv(file: File): Promise<DatasetSessionResponse> {
+export async function uploadCsv(file: File, sheetName?: string): Promise<DatasetSessionResponse> {
     const formData = new FormData()
     formData.append('file', file)
+    if (sheetName) {
+        formData.append('sheet_name', sheetName)
+    }
     const response = await fetch(`${API_BASE}/api/v1/datasets/upload`, {
         method: 'POST',
         body: formData,

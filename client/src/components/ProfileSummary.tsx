@@ -3,7 +3,9 @@ import type { ColumnProfile, ColumnType, DatasetSessionResponse } from '../types
 interface ProfileHeaderProps {
   session: DatasetSessionResponse
   isDeleting: boolean
+  isSwitchingSheet?: boolean
   onDeleteSession: () => void
+  onSelectSheet?: (sheetName: string) => void
 }
 
 interface ColumnsExplorerProps {
@@ -32,7 +34,9 @@ function buildColumnQuestion(col: ColumnProfile): string {
 export function ProfileSummary({
   session,
   isDeleting,
+  isSwitchingSheet = false,
   onDeleteSession,
+  onSelectSheet,
 }: ProfileHeaderProps) {
   const { profile } = session
   const totalMissing = profile.columns.reduce((sum, col) => sum + col.missing_count, 0)
@@ -41,13 +45,51 @@ export function ProfileSummary({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/80 px-6 py-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white">{session.filename}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-xl font-bold leading-none text-white">{session.filename}</h2>
             {session.is_sample && (
               <span className="rounded-full bg-emerald-500/15 px-3 py-0.5 text-sm font-medium text-emerald-300 border border-emerald-500/30">
                 Sample Dataset
               </span>
             )}
+            {session.available_sheets &&
+              session.available_sheets.length > 1 &&
+              onSelectSheet && (
+                <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 focus-within:border-emerald-400 transition">
+                  <label
+                    htmlFor="excel-sheet-select"
+                    className="pl-3 pr-2 py-1 text-xs font-semibold uppercase tracking-wide text-slate-400 border-r border-slate-800 select-none"
+                  >
+                    Sheet
+                  </label>
+                  <div className="relative flex items-center">
+                    <select
+                      id="excel-sheet-select"
+                      aria-label="Select Excel sheet"
+                      value={session.active_sheet ?? session.available_sheets[0]}
+                      disabled={isSwitchingSheet}
+                      onChange={(e) => onSelectSheet(e.target.value)}
+                      className="appearance-none bg-transparent pl-3 pr-8 py-1 text-sm font-semibold text-emerald-300 focus:outline-none disabled:opacity-50 cursor-pointer"
+                    >
+                      {session.available_sheets.map((name) => (
+                        <option key={name} value={name} className="bg-slate-900 text-slate-100">
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    <svg
+                      className="pointer-events-none absolute right-2.5 h-4 w-4 text-emerald-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              )}
           </div>
           <p className="text-sm text-slate-400">
             Temporary session · Auto-deletes after 60 minutes · Only column titles are shared with
@@ -79,9 +121,8 @@ export function ProfileSummary({
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
           <p className="text-sm text-slate-400">Missing Values</p>
           <p
-            className={`mt-1 text-2xl sm:text-3xl font-bold ${
-              totalMissing > 0 ? 'text-amber-300' : 'text-emerald-400'
-            }`}
+            className={`mt-1 text-2xl sm:text-3xl font-bold ${totalMissing > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
           >
             {totalMissing.toLocaleString()}
           </p>
@@ -89,9 +130,8 @@ export function ProfileSummary({
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
           <p className="text-sm text-slate-400">Duplicate Rows</p>
           <p
-            className={`mt-1 text-2xl sm:text-3xl font-bold ${
-              profile.duplicate_row_count > 0 ? 'text-amber-300' : 'text-emerald-400'
-            }`}
+            className={`mt-1 text-2xl sm:text-3xl font-bold ${profile.duplicate_row_count > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
           >
             {profile.duplicate_row_count.toLocaleString()}
           </p>

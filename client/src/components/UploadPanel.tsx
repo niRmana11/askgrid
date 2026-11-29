@@ -44,7 +44,7 @@ export function UploadPanel({
           <span className="text-emerald-400">Trust every number.</span>
         </h1>
         <p className="text-slate-300 text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto">
-          Upload a CSV file and ask questions in plain English. Get instant charts, exact
+          Upload a CSV or Excel (.xlsx) file and ask questions in plain English. Get instant charts, exact
           calculations, and a clear explanation of how every answer was found.
         </p>
       </div>
@@ -56,11 +56,10 @@ export function UploadPanel({
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 ${
-          isDragging
-            ? 'border-emerald-400 bg-emerald-500/10 scale-[1.01]'
-            : 'border-slate-700 bg-slate-900/70 hover:border-emerald-500/50 hover:bg-slate-900'
-        }`}
+        className={`rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 ${isDragging
+          ? 'border-emerald-400 bg-emerald-500/10 scale-[1.01]'
+          : 'border-slate-700 bg-slate-900/70 hover:border-emerald-500/50 hover:bg-slate-900'
+          }`}
       >
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
           <svg
@@ -79,24 +78,22 @@ export function UploadPanel({
           </svg>
         </div>
 
-        <p className="text-xl font-semibold text-white">Drop your CSV file here</p>
-        <p className="text-base text-slate-400 mt-1.5">
-          Works with standard CSV spreadsheets up to 10 MB (100,000 rows)
+        <p className="text-xl font-semibold text-white">Drop your CSV or Excel (.xlsx) file here</p>        <p className="text-base text-slate-400 mt-1.5">
+          Works with .csv and .xlsx spreadsheets up to 10 MB (100,000 rows)
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
           <label
             htmlFor="csv-file-input"
-            className={`inline-flex items-center rounded-xl bg-emerald-500 px-6 py-3 text-base font-semibold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400 ${
-              isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
-            }`}
+            className={`inline-flex items-center rounded-xl bg-emerald-500 px-6 py-3 text-base font-semibold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400 ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+              }`}
           >
-            {isLoading ? 'Loading your spreadsheet...' : 'Choose CSV File'}
+            {isLoading ? 'Loading your spreadsheet...' : 'Choose CSV / Excel File'}
           </label>
           <input
             id="csv-file-input"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disabled={isLoading}
             onChange={handleFileChange}
             className="sr-only"

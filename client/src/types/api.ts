@@ -30,6 +30,8 @@ export interface DatasetSessionResponse {
     is_sample: boolean
     expires_at: string
     privacy_notice: string
+    available_sheets?: string[]
+    active_sheet?: string | null
     profile: DatasetProfile
 }
 
