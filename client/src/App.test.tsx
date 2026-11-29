@@ -180,4 +180,15 @@ describe('App dataset workspace', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3)
     })
   })
+
+  it('opens and closes the AskGrid Pro early access waitlist modal', () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Pro · Early Access/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Saved Weekly Reports')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close Pro waitlist dialog' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

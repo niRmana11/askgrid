@@ -12,6 +12,7 @@ import { AskWorkspace, type QAItem } from './components/AskWorkspace'
 import { DataPreviewTable } from './components/DataPreviewTable'
 import { ColumnsExplorer, ProfileSummary } from './components/ProfileSummary'
 import { UploadPanel } from './components/UploadPanel'
+import { ProWaitlistModal } from './components/ProWaitlistModal'
 import type { DatasetSessionResponse } from './types/api'
 
 type WorkspaceTab = 'ask' | 'preview' | 'columns'
@@ -26,6 +27,7 @@ function App() {
   const [isAsking, setIsAsking] = useState(false)
   const [askError, setAskError] = useState<string | null>(null)
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
+  const [showProModal, setShowProModal] = useState(false)
 
   const handleUploadFile = async (file: File, sheetName?: string) => {
     setIsLoading(true)
@@ -116,9 +118,18 @@ function App() {
               Beta
             </span>
           </div>
-          <span className="text-sm sm:text-base text-slate-300 font-medium">
-            Don&apos;t Scroll, Just Ask.
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-sm text-slate-300 font-medium">
+              Don&apos;t Scroll, Just Ask.
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowProModal(true)}
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
+            >
+              Pro · Early Access
+            </button>
+          </div>
         </div>
       </header>
 
@@ -214,9 +225,17 @@ function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 px-6 py-5 text-center text-sm text-slate-400">
-        AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers · Saved weekly
-        playbooks &amp; Pro coming soon
+        AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers ·{' '}
+        <button
+          type="button"
+          onClick={() => setShowProModal(true)}
+          className="font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+        >
+          Join AskGrid Pro Waitlist
+        </button>
       </footer>
+
+      <ProWaitlistModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
     </div>
   )
 }
