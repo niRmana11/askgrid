@@ -25,12 +25,14 @@ function App() {
   const [qaHistory, setQaHistory] = useState<QAItem[]>([])
   const [isAsking, setIsAsking] = useState(false)
   const [askError, setAskError] = useState<string | null>(null)
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null)
 
-  const handleUploadFile = async (file: File) => {
+  const handleUploadFile = async (file: File, sheetName?: string) => {
     setIsLoading(true)
     setErrorMessage(null)
     try {
-      const result = await uploadCsv(file)
+      const result = await uploadCsv(file, sheetName)
+      setUploadedFile(file)
       setSession(result)
       setActiveTab('ask')
       setQaHistory([])
@@ -50,6 +52,7 @@ function App() {
     try {
       const result = await loadSampleDataset()
       setSession(result)
+      setUploadedFile(null)
       setActiveTab('ask')
       setQaHistory([])
       setAskError(null)
@@ -69,6 +72,7 @@ function App() {
     try {
       await deleteDatasetSession(session.session_id)
       setSession(null)
+      setUploadedFile(null)
       setActiveTab('ask')
       setQaHistory([])
       setAskError(null)
@@ -140,7 +144,11 @@ function App() {
               <ProfileSummary
                 session={session}
                 isDeleting={isDeleting}
+                isSwitchingSheet={isLoading}
                 onDeleteSession={handleDeleteSession}
+                onSelectSheet={
+                  uploadedFile ? (sheet) => void handleUploadFile(uploadedFile, sheet) : undefined
+                }
               />
 
               <nav
@@ -150,33 +158,30 @@ function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('ask')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'ask'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'ask'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Ask Questions{qaHistory.length > 0 ? ` (${qaHistory.length})` : ''}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('preview')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'preview'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'preview'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Data Preview ({session.profile.row_count.toLocaleString()} rows)
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('columns')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
-                    activeTab === 'columns'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'columns'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
                 >
                   Columns &amp; Types ({session.profile.column_count})
                 </button>
@@ -208,8 +213,8 @@ function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 px-6 py-5 text-center text-sm text-slate-400">
-        AskGrid Free Beta · Private, verified spreadsheet answers · Excel (.xlsx), saved history
-        &amp; exports coming soon
+        AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers · Saved weekly
+        playbooks &amp; Pro coming soon
       </footer>
     </div>
   )

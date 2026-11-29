@@ -100,7 +100,7 @@ describe('App dataset workspace', () => {
     // Delete session cleanly
     fireEvent.click(screen.getByRole('button', { name: 'Delete Session Data' }))
     await waitFor(() => {
-      expect(screen.getByText('Drop your CSV file here')).toBeInTheDocument()
+      expect(screen.getByText('Drop your CSV or Excel (.xlsx) file here')).toBeInTheDocument()
     })
   })
 

@@ -3,7 +3,9 @@ import type { ColumnProfile, ColumnType, DatasetSessionResponse } from '../types
 interface ProfileHeaderProps {
   session: DatasetSessionResponse
   isDeleting: boolean
+  isSwitchingSheet?: boolean
   onDeleteSession: () => void
+  onSelectSheet?: (sheetName: string) => void
 }
 
 interface ColumnsExplorerProps {
@@ -32,7 +34,9 @@ function buildColumnQuestion(col: ColumnProfile): string {
 export function ProfileSummary({
   session,
   isDeleting,
+  isSwitchingSheet = false,
   onDeleteSession,
+  onSelectSheet,
 }: ProfileHeaderProps) {
   const { profile } = session
   const totalMissing = profile.columns.reduce((sum, col) => sum + col.missing_count, 0)
@@ -48,6 +52,26 @@ export function ProfileSummary({
                 Sample Dataset
               </span>
             )}
+            {session.available_sheets &&
+              session.available_sheets.length > 1 &&
+              onSelectSheet && (
+                <label className="inline-flex items-center gap-2 text-sm text-slate-300">
+                  <span>Sheet:</span>
+                  <select
+                    aria-label="Select Excel sheet"
+                    value={session.active_sheet ?? session.available_sheets[0]}
+                    disabled={isSwitchingSheet}
+                    onChange={(e) => onSelectSheet(e.target.value)}
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-sm font-medium text-emerald-300 focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+                  >
+                    {session.available_sheets.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
           </div>
           <p className="text-sm text-slate-400">
             Temporary session · Auto-deletes after 60 minutes · Only column titles are shared with
@@ -79,9 +103,8 @@ export function ProfileSummary({
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
           <p className="text-sm text-slate-400">Missing Values</p>
           <p
-            className={`mt-1 text-2xl sm:text-3xl font-bold ${
-              totalMissing > 0 ? 'text-amber-300' : 'text-emerald-400'
-            }`}
+            className={`mt-1 text-2xl sm:text-3xl font-bold ${totalMissing > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
           >
             {totalMissing.toLocaleString()}
           </p>
@@ -89,9 +112,8 @@ export function ProfileSummary({
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
           <p className="text-sm text-slate-400">Duplicate Rows</p>
           <p
-            className={`mt-1 text-2xl sm:text-3xl font-bold ${
-              profile.duplicate_row_count > 0 ? 'text-amber-300' : 'text-emerald-400'
-            }`}
+            className={`mt-1 text-2xl sm:text-3xl font-bold ${profile.duplicate_row_count > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
           >
             {profile.duplicate_row_count.toLocaleString()}
           </p>
