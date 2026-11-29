@@ -137,3 +137,7 @@ def test_parse_xlsx_mixed_dates_and_trailing_currency_amounts() -> None:
     assert res.parsed.column_types["Actual Amount"] == "float"
     assert round(float(res.parsed.df["Actual Amount"].sum()), 2) == 55070.71
     assert int(res.parsed.df["Date"].isna().sum()) == 1
+
+
+def test_openpyxl_uses_defusedxml_in_production() -> None:
+    assert openpyxl.DEFUSEDXML is True
