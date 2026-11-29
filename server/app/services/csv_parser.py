@@ -7,15 +7,17 @@ import pandas as pd
 
 from app.schemas.dataset import ColumnType
 
-# Matches currency symbol ("$45.50"), known currency code + space ("LKR 125,000.00"),
-# or comma-formatted number ("12,500.00") — never hyphenated IDs like "ORD-1011".
+# Matches plain numbers ("5025.38"), comma numbers ("12,500.00"), leading currency
+# ("$45.50", "LKR 125,000.00"), or trailing currency ("17222 USD") — never "ORD-1011".
 _CURRENCY_RE = re.compile(
-    r"^(?:(?:\$|€|£|¥|₹)\s*|(?:LKR|USD|EUR|GBP|INR|AUD|CAD|SGD|Rs\.?)\s+)"
-    r"-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$"
-    r"|^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$"
+    r"^(?:(?:\$|€|£|¥|₹)\s*|(?:LKR|USD|EUR|GBP|INR|AUD|CAD|SGD|Rs\.?)\s+)?"
+    r"-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+    r"(?:\s+(?:LKR|USD|EUR|GBP|INR|AUD|CAD|SGD|Rs\.?))?$"
 )
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$")
 _SLASH_DATE_RE = re.compile(r"^\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}$")
+_DOT_DATE_RE = re.compile(r"^\d{4}\.\d{1,2}\.\d{1,2}$")
+_TEXT_DATE_RE = re.compile(r"^[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}$")
 
 
 class CSVParseError(ValueError):
@@ -83,20 +85,35 @@ def _normalize_columns(
             column_types[col_name] = "string"
             continue
 
-        iso_ratio = sum(1 for v in sample if _ISO_DATE_RE.match(v)) / len(sample)
-        slash_ratio = sum(1 for v in sample if _SLASH_DATE_RE.match(v)) / len(sample)
+        iso_count = sum(1 for v in sample if _ISO_DATE_RE.match(v))
+        slash_count = sum(1 for v in sample if _SLASH_DATE_RE.match(v))
+        dot_count = sum(1 for v in sample if _DOT_DATE_RE.match(v))
+        text_count = sum(1 for v in sample if _TEXT_DATE_RE.match(v))
+        date_ratio = (iso_count + slash_count + dot_count + text_count) / len(sample)
         currency_ratio = sum(1 for v in sample if _CURRENCY_RE.match(v)) / len(sample)
 
-        if iso_ratio >= 0.8:
-            df[col] = pd.to_datetime(series, format="mixed", dayfirst=False, errors="coerce")
+        if date_ratio >= 0.8:
+            normalized_dates = (
+                series.astype("string")
+                .str.strip()
+                .str.replace(r"^(\d{4})\.(\d{1,2})\.(\d{1,2})$", r"\1-\2-\3", regex=True)
+            )
+            use_dayfirst = slash_count > 0
+            df[col] = pd.to_datetime(
+                normalized_dates,
+                format="mixed",
+                dayfirst=use_dayfirst,
+                errors="coerce",
+            )
             column_types[col_name] = "date"
-            date_format_note = date_format_note or "ISO (YYYY-MM-DD)"
-        elif slash_ratio >= 0.8:
-            df[col] = pd.to_datetime(series, format="mixed", dayfirst=True, errors="coerce")
-            column_types[col_name] = "date"
-            date_format_note = "Day-first (DD/MM/YYYY)"
+            if use_dayfirst and (iso_count + dot_count + text_count) > 0:
+                date_format_note = "Mixed (ISO + Day-first)"
+            elif use_dayfirst:
+                date_format_note = "Day-first (DD/MM/YYYY)"
+            else:
+                date_format_note = date_format_note or "ISO (YYYY-MM-DD)"
         elif currency_ratio >= 0.8:
-            cleaned = series.astype("string").str.replace(r"[^\d.\-]", "", regex=True)
+            cleaned = series.astype("string").str.strip().str.replace(r"[^\d.\-]", "", regex=True)
             df[col] = pd.to_numeric(cleaned, errors="coerce")
             column_types[col_name] = "float"
         else:

@@ -115,3 +115,25 @@ def test_upload_xlsx_endpoint_and_extension_guards(tmp_path: Path) -> None:
         assert "Legacy Excel" in xls_res.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_parse_xlsx_mixed_dates_and_trailing_currency_amounts() -> None:
+    from datetime import datetime
+
+    xlsx_bytes = _make_workbook_bytes(
+        {
+            "Budget": [
+                ["Date", "Department", "Actual Amount"],
+                [datetime(2026, 5, 6), "Operations", "$12,997.45"],
+                ["23/03/2026", "HR", 5025.38],
+                ["2026.09.30", "Finance", "17222 USD"],
+                ["Jan 20, 2026", "IT", "19,825.88"],
+                ["TBD", "IT", None],
+            ]
+        }
+    )
+    res = parse_xlsx_bytes(xlsx_bytes)
+    assert res.parsed.column_types["Date"] == "date"
+    assert res.parsed.column_types["Actual Amount"] == "float"
+    assert round(float(res.parsed.df["Actual Amount"].sum()), 2) == 55070.71
+    assert int(res.parsed.df["Date"].isna().sum()) == 1

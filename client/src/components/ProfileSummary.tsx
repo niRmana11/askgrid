@@ -45,8 +45,8 @@ export function ProfileSummary({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/80 px-6 py-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white">{session.filename}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-xl font-bold leading-none text-white">{session.filename}</h2>
             {session.is_sample && (
               <span className="rounded-full bg-emerald-500/15 px-3 py-0.5 text-sm font-medium text-emerald-300 border border-emerald-500/30">
                 Sample Dataset
@@ -55,22 +55,40 @@ export function ProfileSummary({
             {session.available_sheets &&
               session.available_sheets.length > 1 &&
               onSelectSheet && (
-                <label className="inline-flex items-center gap-2 text-sm text-slate-300">
-                  <span>Sheet:</span>
-                  <select
-                    aria-label="Select Excel sheet"
-                    value={session.active_sheet ?? session.available_sheets[0]}
-                    disabled={isSwitchingSheet}
-                    onChange={(e) => onSelectSheet(e.target.value)}
-                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-sm font-medium text-emerald-300 focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+                <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 focus-within:border-emerald-400 transition">
+                  <label
+                    htmlFor="excel-sheet-select"
+                    className="pl-3 pr-2 py-1 text-xs font-semibold uppercase tracking-wide text-slate-400 border-r border-slate-800 select-none"
                   >
-                    {session.available_sheets.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    Sheet
+                  </label>
+                  <div className="relative flex items-center">
+                    <select
+                      id="excel-sheet-select"
+                      aria-label="Select Excel sheet"
+                      value={session.active_sheet ?? session.available_sheets[0]}
+                      disabled={isSwitchingSheet}
+                      onChange={(e) => onSelectSheet(e.target.value)}
+                      className="appearance-none bg-transparent pl-3 pr-8 py-1 text-sm font-semibold text-emerald-300 focus:outline-none disabled:opacity-50 cursor-pointer"
+                    >
+                      {session.available_sheets.map((name) => (
+                        <option key={name} value={name} className="bg-slate-900 text-slate-100">
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    <svg
+                      className="pointer-events-none absolute right-2.5 h-4 w-4 text-emerald-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
               )}
           </div>
           <p className="text-sm text-slate-400">
