@@ -1,5 +1,6 @@
 import json
 import logging
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -88,10 +89,18 @@ class GroqAIProvider:
                 self._breaker.reset(model)
                 return AnalysisIntent.model_validate_json(content)
             except Exception as exc:
+                detail = ""
+                if isinstance(exc, urllib.error.HTTPError):
+                    try:
+                        body = exc.read().decode("utf-8", errors="ignore")[:200]
+                    except Exception:
+                        body = ""
+                    detail = f" code={exc.code} body={body}"
                 logger.warning(
-                    "Groq model %s failed (%s); tripping circuit breaker",
+                    "Groq model %s failed (%s%s); tripping circuit breaker",
                     model,
                     type(exc).__name__,
+                    detail,
                 )
                 self._breaker.trip(model)
                 last_error = exc

@@ -99,10 +99,16 @@ class GeminiAIProvider:
                 self._breaker.reset(model)
                 return AnalysisIntent.model_validate_json(response.text or "{}")
             except Exception as exc:
+                code = getattr(exc, "code", None)
+                err_status = getattr(exc, "status", None)
+                err_msg = str(getattr(exc, "message", ""))[:160]
                 logger.warning(
-                    "Gemini model %s failed (%s); tripping circuit breaker",
+                    "Gemini model %s failed (%s code=%s status=%s msg=%s); tripping breaker",
                     model,
                     type(exc).__name__,
+                    code,
+                    err_status,
+                    err_msg,
                 )
                 self._breaker.trip(model)
                 last_error = exc
