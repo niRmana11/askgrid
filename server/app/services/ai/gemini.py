@@ -1,3 +1,4 @@
+import logging
 import time
 from collections.abc import Callable
 
@@ -8,6 +9,8 @@ from app.schemas.dataset import ColumnType
 from app.schemas.intent import AnalysisIntent
 from app.services.ai.base import AIProviderUnavailableError
 from app.services.ai.prompts import SYSTEM_PROMPT, build_schema_prompt
+
+logger = logging.getLogger("askgrid.ai")
 
 
 class ModelCircuitBreaker:
@@ -63,7 +66,10 @@ class GeminiAIProvider:
         if self._client is None:
             self._client = genai.Client(
                 api_key=self._api_key,
-                http_options=types.HttpOptions(timeout=self._timeout_ms),
+                http_options=types.HttpOptions(
+                    timeout=self._timeout_ms,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
             )
         return self._client
 
@@ -93,6 +99,11 @@ class GeminiAIProvider:
                 self._breaker.reset(model)
                 return AnalysisIntent.model_validate_json(response.text or "{}")
             except Exception as exc:
+                logger.warning(
+                    "Gemini model %s failed (%s); tripping circuit breaker",
+                    model,
+                    type(exc).__name__,
+                )
                 self._breaker.trip(model)
                 last_error = exc
 
