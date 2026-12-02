@@ -20,6 +20,8 @@ class Settings(BaseSettings):
         "gemini-3.5-flash-lite,gemini-3.1-flash-lite,"
         "gemini-3.5-flash,gemini-3.6-flash,gemini-3.7-flash"
     )
+    groq_api_key: str = ""
+    groq_models: str = "llama-3.3-70b-versatile,llama-3.1-8b-instant"
     ai_timeout_seconds: float = 25.0
     ai_circuit_cooldown_seconds: int = 120
     max_concurrent_analyses: int = 2
@@ -42,6 +44,11 @@ class Settings(BaseSettings):
     def gemini_model_list(self) -> list[str]:
         """Parse comma-separated Gemini fallback models in priority order."""
         return [m.strip() for m in self.gemini_models.split(",") if m.strip()]
+
+    @property
+    def groq_model_list(self) -> list[str]:
+        """Parse comma-separated Groq fallback models in priority order."""
+        return [m.strip() for m in self.groq_models.split(",") if m.strip()]
 
 
 @lru_cache
