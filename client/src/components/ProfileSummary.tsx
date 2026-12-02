@@ -23,7 +23,7 @@ const HUMAN_TYPE_LABELS: Record<ColumnType, { label: string; style: string }> = 
 
 function buildColumnQuestion(col: ColumnProfile): string {
   if (col.inferred_type === 'integer' || col.inferred_type === 'float') {
-    return `Show the distribution and average of ${col.name}`
+    return `Show the distribution of ${col.name}`
   }
   if (col.inferred_type === 'date') {
     return `Show the monthly trend using ${col.name}`

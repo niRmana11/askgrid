@@ -10,6 +10,7 @@ from app.schemas.analysis import AnalysisResponse
 from app.schemas.intent import AnalysisIntent
 from app.services.ai.base import AIProvider, AIProviderUnavailableError
 from app.services.ai.gemini import GeminiAIProvider
+from app.services.ai.groq import GroqAIProvider
 from app.services.ai.prompts import PROMPT_VERSION
 from app.services.csv_parser import ParsedCSV, parse_csv_bytes
 from app.services.engine import execute_intent
@@ -234,22 +235,33 @@ def evaluate_provider(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run AskGrid End-to-End AI Evaluation Harness")
     parser.add_argument("--sleep", type=float, default=2.0, help="Seconds between live API calls")
+    parser.add_argument("--provider", choices=["gemini", "groq"], default="gemini")
     parser.add_argument("--output", type=Path, default=None, help="Optional JSON report path")
     args = parser.parse_args()
 
     settings = get_settings()
-    provider = GeminiAIProvider(
-        api_key=settings.gemini_api_key,
-        models=settings.gemini_model_list,
-        timeout_seconds=settings.ai_timeout_seconds,
-        cooldown_seconds=settings.ai_circuit_cooldown_seconds,
-    )
+    if args.provider == "groq":
+        models = settings.groq_model_list
+        provider: AIProvider = GroqAIProvider(
+            api_key=settings.groq_api_key,
+            models=models,
+            timeout_seconds=settings.ai_timeout_seconds,
+            cooldown_seconds=settings.ai_circuit_cooldown_seconds,
+        )
+    else:
+        models = settings.gemini_model_list
+        provider = GeminiAIProvider(
+            api_key=settings.gemini_api_key,
+            models=models,
+            timeout_seconds=settings.ai_timeout_seconds,
+            cooldown_seconds=settings.ai_circuit_cooldown_seconds,
+        )
     cases: list[dict[str, Any]] = json.loads(GOLDEN_CASES_PATH.read_text(encoding="utf-8"))["cases"]
 
     summary = evaluate_provider(
         provider,
         cases,
-        models=settings.gemini_model_list,
+        models=models,
         sleep_seconds=args.sleep,
     )
 

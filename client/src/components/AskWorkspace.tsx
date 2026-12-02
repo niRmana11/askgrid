@@ -36,7 +36,7 @@ function buildSuggestedQuestions(session: DatasetSessionResponse): string[] {
   const dateCol = cols.find((c) => c.inferred_type === 'date')
 
   const suggestions = ['Check for missing values, duplicates, or outliers']
-  if (numCol) suggestions.push(`What is the total and average ${numCol.name}?`)
+  if (numCol) suggestions.push(`What is the total ${numCol.name}?`)
   if (numCol && catCol) suggestions.push(`Top 5 ${catCol.name} by total ${numCol.name}`)
   if (numCol && dateCol) suggestions.push(`Show monthly ${numCol.name} trend`)
   return suggestions
