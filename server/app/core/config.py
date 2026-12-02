@@ -21,7 +21,7 @@ class Settings(BaseSettings):
         "gemini-3.5-flash,gemini-3.6-flash,gemini-3.7-flash"
     )
     groq_api_key: str = ""
-    groq_models: str = "llama-3.3-70b-versatile,llama-3.1-8b-instant"
+    groq_models: str = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
     ai_timeout_seconds: float = 25.0
     ai_circuit_cooldown_seconds: int = 120
     max_concurrent_analyses: int = 2
