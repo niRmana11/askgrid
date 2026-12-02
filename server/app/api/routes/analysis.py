@@ -14,7 +14,9 @@ from app.schemas.analysis import (
     FeedbackResponse,
 )
 from app.services.ai.base import AIProvider, AIProviderUnavailableError
+from app.services.ai.fallback import FallbackAIProvider
 from app.services.ai.gemini import GeminiAIProvider
+from app.services.ai.groq import GroqAIProvider
 from app.services.csv_parser import CSVParseError, parse_csv_bytes
 from app.services.engine import execute_intent
 from app.services.intent_validator import IntentValidationError
@@ -34,26 +36,56 @@ def _get_semaphore(limit: int) -> asyncio.Semaphore:
 
 
 @lru_cache
-def _cached_gemini_provider(
-    api_key: str,
-    models_csv: str,
+def _cached_ai_provider(
+    gemini_api_key: str,
+    gemini_models_csv: str,
+    groq_api_key: str,
+    groq_models_csv: str,
     timeout_seconds: float,
     cooldown_seconds: int,
-) -> GeminiAIProvider:
-    models = [m.strip() for m in models_csv.split(",") if m.strip()]
-    return GeminiAIProvider(
-        api_key=api_key,
-        models=models,
-        timeout_seconds=timeout_seconds,
-        cooldown_seconds=cooldown_seconds,
-    )
+) -> AIProvider:
+    providers: list[AIProvider] = []
+    gemini_models = [m.strip() for m in gemini_models_csv.split(",") if m.strip()]
+    if gemini_api_key.strip() and gemini_models:
+        providers.append(
+            GeminiAIProvider(
+                api_key=gemini_api_key,
+                models=gemini_models,
+                timeout_seconds=timeout_seconds,
+                cooldown_seconds=cooldown_seconds,
+            )
+        )
+
+    groq_models = [m.strip() for m in groq_models_csv.split(",") if m.strip()]
+    if groq_api_key.strip() and groq_models:
+        providers.append(
+            GroqAIProvider(
+                api_key=groq_api_key,
+                models=groq_models,
+                timeout_seconds=timeout_seconds,
+                cooldown_seconds=cooldown_seconds,
+            )
+        )
+
+    if not providers:
+        return GeminiAIProvider(
+            api_key="",
+            models=gemini_models,
+            timeout_seconds=timeout_seconds,
+            cooldown_seconds=cooldown_seconds,
+        )
+    if len(providers) == 1:
+        return providers[0]
+    return FallbackAIProvider(providers)
 
 
 def get_ai_provider(settings: Annotated[Settings, Depends(get_settings)]) -> AIProvider:
     """Provide a cached AIProvider so Circuit Breaker state persists across requests."""
-    return _cached_gemini_provider(
+    return _cached_ai_provider(
         settings.gemini_api_key,
         settings.gemini_models,
+        settings.groq_api_key,
+        settings.groq_models,
         settings.ai_timeout_seconds,
         settings.ai_circuit_cooldown_seconds,
     )

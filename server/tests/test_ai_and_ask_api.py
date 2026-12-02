@@ -10,6 +10,7 @@ from app.main import app
 from app.schemas.dataset import ColumnType
 from app.schemas.intent import AnalysisIntent
 from app.services.ai.base import AIProviderUnavailableError
+from app.services.ai.fallback import FallbackAIProvider
 from app.services.ai.gemini import ModelCircuitBreaker
 from app.services.ai.prompts import build_schema_prompt
 from app.services.session_store import EphemeralSessionStore
@@ -144,3 +145,17 @@ def test_feedback_endpoint_records_counts(tmp_store: EphemeralSessionStore) -> N
     body = res.json()
     assert body["recorded"] is True
     assert body["total_helpful"] >= 1
+
+
+def test_fallback_provider_switches_to_backup_when_primary_fails() -> None:
+    primary = FakeAIProvider(error=AIProviderUnavailableError("Gemini 503 high demand"))
+    backup = FakeAIProvider(
+        intent=AnalysisIntent(operation="aggregate", metric_column="revenue", agg="sum")
+    )
+    provider = FallbackAIProvider([primary, backup])
+
+    result = provider.extract_intent({"revenue": "float"}, "What is total revenue?")
+    assert result.operation == "aggregate"
+    assert result.metric_column == "revenue"
+    assert len(primary.received_questions) == 1
+    assert len(backup.received_questions) == 1
