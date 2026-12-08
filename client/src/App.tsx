@@ -208,6 +208,7 @@ function App() {
                   onAsk={handleAsk}
                   onClearHistory={() => setQaHistory([])}
                   onFeedback={handleFeedback}
+                  onOpenPro={() => setShowProModal(true)}
                 />
               )}
 

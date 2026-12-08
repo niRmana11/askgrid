@@ -2,6 +2,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -34,6 +35,34 @@ const TOOLTIP_STYLE = {
   color: '#f8fafc',
   fontSize: '13px',
   padding: '8px 12px',
+  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+}
+
+const ACTIVE_BAR_STYLE = {
+  fill: '#34d399',
+  stroke: '#a7f3d0',
+  strokeWidth: 1.5,
+}
+
+const VALUE_LABEL_STYLE = {
+  fill: '#cbd5e1',
+  fontSize: 11,
+  fontWeight: 500,
+}
+
+function truncateAxisLabel(value: string, maxLen = 22): string {
+  return value.length > maxLen ? `${value.slice(0, maxLen - 1)}…` : value
+}
+
+function formatTooltipValue(value: unknown): string {
+  return typeof value === 'number' ? value.toLocaleString() : String(value ?? '')
+}
+
+function formatCompactLabel(value: unknown): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ''
+  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
+  if (Math.abs(value) >= 10_000) return Math.round(value).toLocaleString()
+  return Number.isInteger(value) ? value.toLocaleString() : value.toFixed(1)
 }
 
 function QualityReportView({ data }: { data: Record<string, unknown> }) {
@@ -56,7 +85,7 @@ function QualityReportView({ data }: { data: Record<string, unknown> }) {
   const exactDuplicates = typeof data.exact_duplicates === 'number' ? data.exact_duplicates : 0
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="askgrid-chart-enter grid grid-cols-1 md:grid-cols-3 gap-4">
       <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
         <p className="text-sm font-semibold text-white">Missing Values</p>
         {missingEntries.length === 0 ? (
@@ -78,9 +107,8 @@ function QualityReportView({ data }: { data: Record<string, unknown> }) {
         <p className="text-sm text-slate-300">
           Duplicate rows:{' '}
           <span
-            className={`font-semibold ${
-              exactDuplicates > 0 ? 'text-amber-300' : 'text-emerald-400'
-            }`}
+            className={`font-semibold ${exactDuplicates > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
           >
             {exactDuplicates}
           </span>
@@ -131,7 +159,7 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
   if (chart.chart_type === 'kpi' && chart.points.length > 0) {
     const point = chart.points[0]
     return (
-      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-6 py-5">
+      <div className="askgrid-chart-enter rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-6 py-5">
         <p className="text-sm font-medium uppercase tracking-wide text-emerald-300">
           {chart.title}
         </p>
@@ -148,7 +176,7 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
     const pct = typeof data.pct_change === 'number' ? data.pct_change : null
     const isPositive = diff >= 0
     return (
-      <div className="space-y-4">
+      <div className="askgrid-chart-enter space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
             <p className="text-sm text-slate-400">{first.label}</p>
@@ -161,9 +189,8 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
             <p className="text-sm text-slate-400">Difference</p>
             <p
-              className={`mt-1 text-2xl font-bold ${
-                isPositive ? 'text-emerald-400' : 'text-rose-400'
-              }`}
+              className={`mt-1 text-2xl font-bold ${isPositive ? 'text-emerald-400' : 'text-rose-400'
+                }`}
             >
               {diff >= 0 ? '+' : ''}
               {diff.toLocaleString()}
@@ -171,14 +198,34 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
             </p>
           </div>
         </div>
-        <div className="h-60 w-full">
+        <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart.points} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
+            <BarChart data={chart.points} margin={{ top: 24, right: 16, left: 8, bottom: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="label" stroke="#cbd5e1" fontSize={13} />
+              <XAxis dataKey="label" stroke="#cbd5e1" fontSize={13} interval={0} />
               <YAxis stroke="#cbd5e1" fontSize={13} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                cursor={false}
+                formatter={formatTooltipValue}
+              />
+              <Bar
+                dataKey="value"
+                fill="#10b981"
+                radius={[8, 8, 0, 0]}
+                activeBar={ACTIVE_BAR_STYLE}
+                isAnimationActive
+                animationDuration={650}
+                animationEasing="ease-out"
+              >
+                <LabelList
+                  dataKey="value"
+                  position="top"
+                  offset={8}
+                  formatter={formatCompactLabel}
+                  style={VALUE_LABEL_STYLE}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -190,7 +237,7 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
     if (rows.length > 0) {
       const cols = Object.keys(rows[0])
       return (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="askgrid-chart-enter overflow-x-auto rounded-xl border border-slate-800">
           <table className="w-full text-left text-sm border-collapse">
             <thead className="bg-slate-950 text-slate-200 border-b border-slate-800">
               <tr>
@@ -203,7 +250,7 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
             </thead>
             <tbody className="divide-y divide-slate-800/70">
               {rows.map((row, idx) => (
-                <tr key={idx} className="hover:bg-slate-800/40">
+                <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
                   {cols.map((col) => (
                     <td key={col} className="px-4 py-2.5 whitespace-nowrap text-slate-200">
                       {row[col] === null || row[col] === undefined ? (
@@ -225,43 +272,97 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
 
   if (chart.points.length === 0) return null
 
-  if (chart.chart_type === 'horizontal_bar') {
+  const useHorizontalBar =
+    chart.chart_type === 'horizontal_bar' ||
+    (chart.chart_type === 'bar' && chart.points.length > 7)
+
+  if (useHorizontalBar) {
+    const dynamicHeight = Math.max(280, chart.points.length * 36 + 32)
     return (
-      <div className="h-72 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={chart.points}
-            layout="vertical"
-            margin={{ top: 8, right: 24, left: 24, bottom: 8 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis type="number" stroke="#cbd5e1" fontSize={13} />
-            <YAxis type="category" dataKey="label" stroke="#cbd5e1" fontSize={13} width={140} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-            <Bar dataKey="value" fill="#10b981" radius={[0, 8, 8, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="askgrid-chart-enter max-h-[540px] overflow-y-auto pr-1">
+        <div style={{ height: dynamicHeight }} className="w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chart.points}
+              layout="vertical"
+              margin={{ top: 8, right: 72, left: 12, bottom: 8 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+              <XAxis type="number" stroke="#cbd5e1" fontSize={12} />
+              <YAxis
+                type="category"
+                dataKey="label"
+                stroke="#cbd5e1"
+                fontSize={12}
+                width={165}
+                interval={0}
+                tickFormatter={(val: string) => truncateAxisLabel(String(val), 22)}
+              />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                cursor={false}
+                formatter={formatTooltipValue}
+              />
+              <Bar
+                dataKey="value"
+                fill="#10b981"
+                radius={[0, 8, 8, 0]}
+                barSize={22}
+                activeBar={ACTIVE_BAR_STYLE}
+                isAnimationActive
+                animationDuration={650}
+                animationEasing="ease-out"
+              >
+                <LabelList
+                  dataKey="value"
+                  position="right"
+                  offset={8}
+                  formatter={formatCompactLabel}
+                  style={VALUE_LABEL_STYLE}
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
     )
   }
 
   if (chart.chart_type === 'line') {
+    const showPointLabels = chart.points.length <= 12
     return (
-      <div className="h-72 w-full">
+      <div className="askgrid-chart-enter h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chart.points} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
+          <LineChart data={chart.points} margin={{ top: 24, right: 24, left: 8, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
             <XAxis dataKey="label" stroke="#cbd5e1" fontSize={13} />
             <YAxis stroke="#cbd5e1" fontSize={13} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              cursor={{ stroke: 'rgba(52, 211, 153, 0.35)', strokeWidth: 1, strokeDasharray: '4 4' }}
+              formatter={formatTooltipValue}
+            />
             <Line
               type="monotone"
               dataKey="value"
               stroke="#10b981"
               strokeWidth={3}
-              dot={{ r: 5, fill: '#34d399' }}
-              activeDot={{ r: 7 }}
-            />
+              dot={{ r: 5, fill: '#34d399', stroke: '#064e3b', strokeWidth: 1.5 }}
+              activeDot={{ r: 7, fill: '#34d399', stroke: '#a7f3d0', strokeWidth: 2 }}
+              isAnimationActive
+              animationDuration={700}
+              animationEasing="ease-out"
+            >
+              {showPointLabels && (
+                <LabelList
+                  dataKey="value"
+                  position="top"
+                  offset={10}
+                  formatter={formatCompactLabel}
+                  style={VALUE_LABEL_STYLE}
+                />
+              )}
+            </Line>
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -270,7 +371,7 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
 
   if (chart.chart_type === 'scatter') {
     return (
-      <div className="h-72 w-full">
+      <div className="askgrid-chart-enter h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -288,24 +389,67 @@ export function ResultChart({ chart, rows, data }: ResultChartProps) {
               stroke="#cbd5e1"
               fontSize={13}
             />
-            <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ strokeDasharray: '3 3' }} />
-            <Scatter data={chart.points} fill="#34d399" />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              cursor={{ stroke: 'rgba(52, 211, 153, 0.35)', strokeDasharray: '3 3' }}
+              formatter={formatTooltipValue}
+            />
+            <Scatter
+              data={chart.points}
+              fill="#34d399"
+              isAnimationActive
+              animationDuration={650}
+              animationEasing="ease-out"
+            />
           </ScatterChart>
         </ResponsiveContainer>
       </div>
     )
   }
 
-  // Default: vertical bar chart (bar & histogram)
+  // Compact vertical bar chart (<= 7 bars) & histograms
+  const hasLongLabels = chart.points.some((p) => p.label.length > 12)
   return (
-    <div className="h-72 w-full">
+    <div className="askgrid-chart-enter h-80 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chart.points} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
+        <BarChart
+          data={chart.points}
+          margin={{ top: 24, right: 16, left: 8, bottom: hasLongLabels ? 36 : 8 }}
+        >
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-          <XAxis dataKey="label" stroke="#cbd5e1" fontSize={13} />
+          <XAxis
+            dataKey="label"
+            stroke="#cbd5e1"
+            fontSize={12}
+            interval={0}
+            angle={hasLongLabels ? -25 : 0}
+            textAnchor={hasLongLabels ? 'end' : 'middle'}
+            height={hasLongLabels ? 56 : 30}
+            tickFormatter={(val: string) => truncateAxisLabel(String(val), 18)}
+          />
           <YAxis stroke="#cbd5e1" fontSize={13} />
-          <Tooltip contentStyle={TOOLTIP_STYLE} />
-          <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            cursor={false}
+            formatter={formatTooltipValue}
+          />
+          <Bar
+            dataKey="value"
+            fill="#10b981"
+            radius={[8, 8, 0, 0]}
+            activeBar={ACTIVE_BAR_STYLE}
+            isAnimationActive
+            animationDuration={650}
+            animationEasing="ease-out"
+          >
+            <LabelList
+              dataKey="value"
+              position="top"
+              offset={8}
+              formatter={formatCompactLabel}
+              style={VALUE_LABEL_STYLE}
+            />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

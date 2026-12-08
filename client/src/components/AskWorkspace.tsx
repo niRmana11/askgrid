@@ -17,6 +17,7 @@ interface AskWorkspaceProps {
   onAsk: (question: string) => Promise<void>
   onClearHistory: () => void
   onFeedback: (operation: string, isHelpful: boolean) => Promise<void>
+  onOpenPro?: () => void
 }
 
 function buildSuggestedQuestions(session: DatasetSessionResponse): string[] {
@@ -50,6 +51,7 @@ export function AskWorkspace({
   onAsk,
   onClearHistory,
   onFeedback,
+  onOpenPro,
 }: AskWorkspaceProps) {
   const [question, setQuestion] = useState('')
   const suggestions = buildSuggestedQuestions(session)
@@ -69,7 +71,7 @@ export function AskWorkspace({
           <div>
             <h3 className="text-lg font-bold text-white">Ask a Question in Plain English</h3>
             <p className="text-sm text-slate-400">
-              Verified calculations directly on your spreadsheet — your rows stay private.
+              Verified calculations directly on your spreadsheet, your rows stay private.
             </p>
           </div>
           {history.length > 0 && (
@@ -153,6 +155,7 @@ export function AskWorkspace({
               question={item.question}
               response={item.response}
               onFeedback={onFeedback}
+              onOpenPro={onOpenPro}
             />
           ))}
         </div>
