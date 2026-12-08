@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
@@ -27,3 +27,9 @@ def health_check(
         version=settings.app_version,
         environment=settings.app_env,
     )
+
+
+@router.head("/health", status_code=200)
+def health_head() -> Response:
+    """Support lightweight HEAD health probes (e.g., UptimeRobot) without 405 logs."""
+    return Response(status_code=200)
