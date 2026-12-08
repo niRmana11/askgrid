@@ -21,6 +21,7 @@ AggFunc = Literal["sum", "mean", "median", "min", "max", "count", "count_distinc
 FilterOp = Literal["eq", "neq", "gt", "gte", "lt", "lte", "contains"]
 TimeFreq = Literal["day", "week", "month", "year"]
 SortDirection = Literal["asc", "desc"]
+DerivedOp = Literal["multiply", "add", "subtract", "divide"]
 
 
 class FilterClause(BaseModel):
@@ -31,11 +32,21 @@ class FilterClause(BaseModel):
     value: str
 
 
+class DerivedMetric(BaseModel):
+    """Safe row-level arithmetic between two numeric columns (zero exec/eval)."""
+
+    left_column: str
+    op: DerivedOp
+    right_column: str
+    label: str | None = None
+
+
 class AnalysisIntent(BaseModel):
     """Strict structured intent produced by the AI router and verified by the backend."""
 
     operation: Operation
     metric_column: str | None = None
+    derived_metric: DerivedMetric | None = None
     agg: AggFunc | None = None
     group_by: str | None = None
     n: int | None = None

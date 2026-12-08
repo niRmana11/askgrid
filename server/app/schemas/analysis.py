@@ -21,6 +21,7 @@ class CalculationAudit(BaseModel):
 
     operation: str
     columns_used: list[str]
+    formula: str | None = None
     filters_applied: list[str] = Field(default_factory=list)
     rows_scanned: int
     rows_matched: int

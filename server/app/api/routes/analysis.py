@@ -136,13 +136,12 @@ async def ask_dataset(
         try:
             return execute_intent(parsed, intent)
         except IntentValidationError as exc:
+            available = ", ".join(parsed.column_types.keys())
             return AnalysisResponse(
                 status="clarification_needed",
                 headline="Could not run that query against your dataset columns.",
                 explanation=str(exc),
-                suggested_alternative=(
-                    "Check the column names in your dataset profile and try rephrasing."
-                ),
+                suggested_alternative=(f"Try rephrasing with available columns: {available}."),
             )
 
 
