@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,6 +16,7 @@ class Settings(BaseSettings):
     max_columns: int = 50
     session_ttl_minutes: int = 60
     session_storage_dir: str = "/tmp/askgrid_sessions"
+    ai_primary_provider: Literal["groq", "gemini"] = "groq"
     gemini_api_key: str = ""
     gemini_models: str = (
         "gemini-3.5-flash-lite,gemini-3.1-flash-lite,"
@@ -22,8 +24,8 @@ class Settings(BaseSettings):
     )
     groq_api_key: str = ""
     groq_models: str = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
-    ai_timeout_seconds: float = 25.0
-    ai_circuit_cooldown_seconds: int = 120
+    ai_timeout_seconds: float = 8.0
+    ai_circuit_cooldown_seconds: int = 300
     max_concurrent_analyses: int = 2
     rate_limit_enabled: bool = True
     rate_limit_upload_per_min: int = 10

@@ -30,7 +30,9 @@ Exact required fields per operation:
    ALWAYS set `group_by`, `agg`, `n` (1..50), and `direction` ('desc' or 'asc'). Set
    `metric_column` (or `derived_metric`) for numeric sums/averages, OR set `agg='count'` and
    `metric_column=null` when ranking by frequency / "top values in <text column>".
-8. `group_aggregate`: breakdown across ALL groups without a limit. ALWAYS set `group_by`, `agg`,
+8. `group_aggregate`: breakdown across ALL groups without a limit (for `sum` or `count`, this
+   automatically includes each group's percentage share / % of total, so never refuse percentage
+   share requests and never use `derived_metric` for % share). ALWAYS set `group_by`, `agg`,
    and either `metric_column` or `derived_metric` (or `null` if `agg='count'`).
 9. `filter_rows`: list/find individual matching rows (NOT grouped totals). Set `filters`,
    optional `sort_by`, `direction`, and `n` (1..50).
