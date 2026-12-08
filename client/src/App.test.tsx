@@ -57,7 +57,7 @@ describe('App dataset workspace', () => {
     render(<App />)
 
     expect(screen.getByText('AskGrid')).toBeInTheDocument()
-    expect(screen.getByText('Try Sample Dataset')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try Sample Dataset' })).toBeInTheDocument()
     expect(screen.getByText(/Privacy & AI Processing Notice/i)).toBeInTheDocument()
   })
 
@@ -144,6 +144,7 @@ describe('App dataset workspace', () => {
           audit: {
             operation: 'aggregate',
             columns_used: ['revenue'],
+            formula: 'quantity × unit_price',
             filters_applied: [],
             rows_scanned: 24,
             rows_matched: 24,
@@ -173,7 +174,12 @@ describe('App dataset workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Show how this was calculated/i }))
     expect(screen.getByText('Summary Calculation')).toBeInTheDocument()
+    expect(screen.getByText('quantity × unit_price')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Download PNG' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /See Pro Early Access/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Pro waitlist dialog' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark answer helpful' }))
     await waitFor(() => {

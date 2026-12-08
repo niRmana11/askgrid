@@ -53,6 +53,7 @@ export type ChartType =
 export interface CalculationAudit {
     operation: string
     columns_used: string[]
+    formula?: string | null
     filters_applied: string[]
     rows_scanned: number
     rows_matched: number

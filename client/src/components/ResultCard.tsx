@@ -8,6 +8,7 @@ interface ResultCardProps {
   question: string
   response: AnalysisResponse
   onFeedback: (operation: string, isHelpful: boolean) => Promise<void>
+  onOpenPro?: () => void
 }
 
 const HUMAN_OP_LABELS: Record<string, string> = {
@@ -32,7 +33,7 @@ const EXPORTABLE_CHARTS = new Set<ChartType>([
   'delta',
 ])
 
-export function ResultCard({ question, response, onFeedback }: ResultCardProps) {
+export function ResultCard({ question, response, onFeedback, onOpenPro }: ResultCardProps) {
   const [showAudit, setShowAudit] = useState(false)
   const [rated, setRated] = useState<'up' | 'down' | null>(null)
   const [copied, setCopied] = useState(false)
@@ -56,9 +57,21 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
   }
 
   const handleCopy = async () => {
-    const text = `${response.headline}\n${response.explanation}`
+    const lines: string[] = [response.headline, response.explanation]
+    if (response.chart && response.chart.points.length > 1) {
+      const topPoints = response.chart.points
+        .slice(0, 5)
+        .map((p) => `- ${p.label}: ${p.value.toLocaleString()}`)
+      lines.push('', ...topPoints)
+    }
+    if (response.audit?.formula) {
+      lines.push('', `Formula: ${response.audit.formula}`)
+    }
+    if (response.status === 'ok') {
+      lines.push('', 'Verified with AskGrid (askgrid.pages.dev)')
+    }
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(lines.join('\n'))
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     } catch {
@@ -118,10 +131,9 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             onClick={() => void handleCopy()}
             className="rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white cursor-pointer"
           >
-            {copied ? 'Copied!' : 'Copy'}
+            {copied ? 'Copied!' : 'Copy Summary'}
           </button>
         </div>
-
       </div>
 
       <div className="space-y-1.5">
@@ -130,9 +142,7 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
         </h3>
         <p className="text-base text-slate-300 leading-relaxed">{response.explanation}</p>
         {response.suggested_alternative && (
-          <p className="text-sm text-emerald-300 pt-1">
-            Tip: {response.suggested_alternative}
-          </p>
+          <p className="text-sm text-emerald-300 pt-1">Tip: {response.suggested_alternative}</p>
         )}
       </div>
 
@@ -161,8 +171,8 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             onClick={() => void handleRate(true)}
             aria-label="Mark answer helpful"
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'up'
-              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-              : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
+                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
               }`}
           >
             Correct
@@ -173,8 +183,8 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             onClick={() => void handleRate(false)}
             aria-label="Mark answer wrong"
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'down'
-              ? 'border-rose-400 bg-rose-500/20 text-rose-200'
-              : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
+                ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+                : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
               }`}
           >
             Wrong
@@ -194,6 +204,14 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
             <span className="text-slate-400">Columns used:</span>{' '}
             <span className="text-white">{response.audit.columns_used.join(', ') || 'All'}</span>
           </p>
+          {response.audit.formula && (
+            <p className="sm:col-span-2">
+              <span className="text-slate-400">Formula computed:</span>{' '}
+              <span className="font-mono font-medium text-emerald-300">
+                {response.audit.formula}
+              </span>
+            </p>
+          )}
           <p>
             <span className="text-slate-400">Rows checked:</span>{' '}
             <span className="text-white">
@@ -219,6 +237,19 @@ export function ResultCard({ question, response, onFeedback }: ResultCardProps) 
               <span className="text-white">{response.audit.date_format_used}</span>
             </p>
           )}
+        </div>
+      )}
+
+      {response.status === 'ok' && onOpenPro && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 px-4 py-2.5 text-xs text-slate-400">
+          <span>Run this same report automatically every week or compare two spreadsheets?</span>
+          <button
+            type="button"
+            onClick={onOpenPro}
+            className="font-semibold text-emerald-400 hover:text-emerald-300 transition cursor-pointer"
+          >
+            See Pro Early Access &rarr;
+          </button>
         </div>
       )}
     </article>

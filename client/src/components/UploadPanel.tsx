@@ -44,8 +44,8 @@ export function UploadPanel({
           <span className="text-emerald-400">Trust every number.</span>
         </h1>
         <p className="text-slate-300 text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto">
-          Upload a CSV or Excel (.xlsx) file and ask questions in plain English. Get instant charts, exact
-          calculations, and a clear explanation of how every answer was found.
+          Upload a CSV or Excel (.xlsx) file and ask questions in plain English. Get instant charts,
+          exact calculations, and a clear explanation of how every answer was found.
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export function UploadPanel({
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 ${isDragging
+        className={`rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-all duration-200 ${isDragging
           ? 'border-emerald-400 bg-emerald-500/10 scale-[1.01]'
           : 'border-slate-700 bg-slate-900/70 hover:border-emerald-500/50 hover:bg-slate-900'
           }`}
@@ -78,8 +78,9 @@ export function UploadPanel({
           </svg>
         </div>
 
-        <p className="text-xl font-semibold text-white">Drop your CSV or Excel (.xlsx) file here</p>        <p className="text-base text-slate-400 mt-1.5">
-          Works with .csv and .xlsx spreadsheets up to 10 MB (100,000 rows)
+        <p className="text-xl font-semibold text-white">Drop your CSV or Excel (.xlsx) file here</p>
+        <p className="text-base text-slate-400 mt-1.5">
+          Works with .csv and .xlsx spreadsheets up to 10 MB (100,000 rows) · No login required
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
@@ -103,11 +104,18 @@ export function UploadPanel({
             type="button"
             disabled={isLoading}
             onClick={onLoadSample}
-            className="rounded-xl border border-slate-600 bg-slate-800 px-6 py-3 text-base font-semibold text-white transition hover:border-emerald-400 hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
+            className="rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-6 py-3 text-base font-semibold text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-500/20 hover:text-white disabled:opacity-50 cursor-pointer"
           >
             Try Sample Dataset
           </button>
         </div>
+
+        <p className="mt-4 text-sm text-slate-400">
+          No file handy? Click <span className="font-medium text-emerald-300">Try Sample Dataset</span>{' '}
+          for an instant 1-click live demo.
+        </p>
+
+
       </div>
 
       {errorMessage && (
@@ -123,14 +131,13 @@ export function UploadPanel({
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 space-y-1.5">
           <p className="text-base font-semibold text-white">Exact Answers</p>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Every total, chart, and percentage is calculated directly from your data — never
-            guessed.
+            Every total, chart, and percentage is calculated directly in Python, never guessed.
           </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 space-y-1.5">
           <p className="text-base font-semibold text-white">Your Rows Stay Private</p>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Only column titles are used to understand your question — never your actual spreadsheet
+            Only column titles are used to understand your question, never your actual spreadsheet
             rows.
           </p>
         </div>
@@ -145,7 +152,7 @@ export function UploadPanel({
       <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-5 py-4 text-sm text-slate-300 leading-relaxed">
         <span className="font-semibold text-emerald-300">Privacy &amp; AI Processing Notice: </span>
         To understand your questions, AskGrid shares only your column names and data types with the
-        AI — <strong className="text-white">never raw spreadsheet rows</strong>. Avoid uploading
+        AI, <strong className="text-white">never raw spreadsheet rows</strong>. Avoid uploading
         confidential business records during this free beta.
       </div>
     </section>
