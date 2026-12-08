@@ -4,14 +4,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.routes.analysis import get_ai_provider
+from app.api.routes.analysis import _cached_ai_provider, get_ai_provider
 from app.api.routes.datasets import get_session_store
 from app.main import app
 from app.schemas.dataset import ColumnType
 from app.schemas.intent import AnalysisIntent
 from app.services.ai.base import AIProviderUnavailableError
 from app.services.ai.fallback import FallbackAIProvider
-from app.services.ai.gemini import ModelCircuitBreaker
+from app.services.ai.gemini import GeminiAIProvider, ModelCircuitBreaker
+from app.services.ai.groq import GroqAIProvider
 from app.services.ai.prompts import build_schema_prompt
 from app.services.session_store import EphemeralSessionStore
 
@@ -159,3 +160,19 @@ def test_fallback_provider_switches_to_backup_when_primary_fails() -> None:
     assert result.metric_column == "revenue"
     assert len(primary.received_questions) == 1
     assert len(backup.received_questions) == 1
+
+
+def test_cached_ai_provider_respects_primary_provider_order() -> None:
+    groq_first = _cached_ai_provider(
+        "groq", "g-key", "gemini-3.5-flash", "q-key", "openai/gpt-oss-120b", 8.0, 300
+    )
+    assert isinstance(groq_first, FallbackAIProvider)
+    assert isinstance(groq_first._providers[0], GroqAIProvider)
+    assert isinstance(groq_first._providers[1], GeminiAIProvider)
+
+    gemini_first = _cached_ai_provider(
+        "gemini", "g-key", "gemini-3.5-flash", "q-key", "openai/gpt-oss-120b", 8.0, 300
+    )
+    assert isinstance(gemini_first, FallbackAIProvider)
+    assert isinstance(gemini_first._providers[0], GeminiAIProvider)
+    assert isinstance(gemini_first._providers[1], GroqAIProvider)

@@ -13,3 +13,9 @@ def test_health_endpoint_returns_ok() -> None:
     assert body["status"] == "ok"
     assert body["service"] == "AskGrid API"
     assert "version" in body
+
+
+def test_health_endpoint_supports_head() -> None:
+    response = client.head("/api/v1/health")
+
+    assert response.status_code == 200

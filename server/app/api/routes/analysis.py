@@ -37,6 +37,7 @@ def _get_semaphore(limit: int) -> asyncio.Semaphore:
 
 @lru_cache
 def _cached_ai_provider(
+    primary_provider: str,
     gemini_api_key: str,
     gemini_models_csv: str,
     groq_api_key: str,
@@ -44,28 +45,36 @@ def _cached_ai_provider(
     timeout_seconds: float,
     cooldown_seconds: int,
 ) -> AIProvider:
-    providers: list[AIProvider] = []
     gemini_models = [m.strip() for m in gemini_models_csv.split(",") if m.strip()]
-    if gemini_api_key.strip() and gemini_models:
-        providers.append(
-            GeminiAIProvider(
-                api_key=gemini_api_key,
-                models=gemini_models,
-                timeout_seconds=timeout_seconds,
-                cooldown_seconds=cooldown_seconds,
-            )
+    gemini_provider: AIProvider | None = (
+        GeminiAIProvider(
+            api_key=gemini_api_key,
+            models=gemini_models,
+            timeout_seconds=timeout_seconds,
+            cooldown_seconds=cooldown_seconds,
         )
+        if gemini_api_key.strip() and gemini_models
+        else None
+    )
 
     groq_models = [m.strip() for m in groq_models_csv.split(",") if m.strip()]
-    if groq_api_key.strip() and groq_models:
-        providers.append(
-            GroqAIProvider(
-                api_key=groq_api_key,
-                models=groq_models,
-                timeout_seconds=timeout_seconds,
-                cooldown_seconds=cooldown_seconds,
-            )
+    groq_provider: AIProvider | None = (
+        GroqAIProvider(
+            api_key=groq_api_key,
+            models=groq_models,
+            timeout_seconds=timeout_seconds,
+            cooldown_seconds=cooldown_seconds,
         )
+        if groq_api_key.strip() and groq_models
+        else None
+    )
+
+    ordered = (
+        [groq_provider, gemini_provider]
+        if primary_provider == "groq"
+        else [gemini_provider, groq_provider]
+    )
+    providers = [p for p in ordered if p is not None]
 
     if not providers:
         return GeminiAIProvider(
@@ -82,6 +91,7 @@ def _cached_ai_provider(
 def get_ai_provider(settings: Annotated[Settings, Depends(get_settings)]) -> AIProvider:
     """Provide a cached AIProvider so Circuit Breaker state persists across requests."""
     return _cached_ai_provider(
+        settings.ai_primary_provider,
         settings.gemini_api_key,
         settings.gemini_models,
         settings.groq_api_key,
@@ -136,13 +146,12 @@ async def ask_dataset(
         try:
             return execute_intent(parsed, intent)
         except IntentValidationError as exc:
+            available = ", ".join(parsed.column_types.keys())
             return AnalysisResponse(
                 status="clarification_needed",
                 headline="Could not run that query against your dataset columns.",
                 explanation=str(exc),
-                suggested_alternative=(
-                    "Check the column names in your dataset profile and try rephrasing."
-                ),
+                suggested_alternative=(f"Try rephrasing with available columns: {available}."),
             )
 
 

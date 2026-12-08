@@ -19,9 +19,16 @@ export async function downloadChartAsPng(
     const chartHeight = Math.max(Math.round(rect.height), 280)
 
     const clone = svg.cloneNode(true) as SVGSVGElement
+    clone
+        .querySelectorAll('.recharts-active-bar, .recharts-active-dot, .recharts-tooltip-cursor')
+        .forEach((node) => node.remove())
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     clone.setAttribute('width', String(chartWidth))
     clone.setAttribute('height', String(chartHeight))
+    clone.setAttribute(
+        'style',
+        'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+    )
 
     const svgMarkup = new XMLSerializer().serializeToString(clone)
     const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' })

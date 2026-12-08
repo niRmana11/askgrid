@@ -187,6 +187,91 @@ def _compute_grouped_agg(
     return results
 
 
+_DERIVED_OP_SYMBOLS: dict[str, str] = {
+    "multiply": "×",
+    "add": "+",
+    "subtract": "-",
+    "divide": "÷",
+}
+
+
+def _build_available_columns_hint(column_types: dict[str, ColumnType]) -> str:
+    """Build a helpful recovery hint listing available numeric columns."""
+    numeric_cols = [col for col, kind in column_types.items() if kind in ("integer", "float")]
+    if len(numeric_cols) >= 2:
+        sample_a, sample_b = numeric_cols[0], numeric_cols[1]
+        return (
+            f"Available numeric columns: {', '.join(numeric_cols)}. "
+            f"You can ask for totals, breakdowns, or calculations like '{sample_a} * {sample_b}'."
+        )
+    if numeric_cols:
+        return f"Available numeric column: {numeric_cols[0]}."
+    return f"Available columns: {', '.join(column_types.keys())}."
+
+
+def _materialize_derived_metric(
+    df: pd.DataFrame,
+    intent: AnalysisIntent,
+) -> tuple[pd.DataFrame, AnalysisIntent, str | None, str | None, list[str]]:
+    """Compute a validated binary derived metric on a DataFrame copy (zero exec/eval)."""
+    dm = intent.derived_metric
+    if dm is None:
+        return df, intent, None, None, []
+
+    symbol = _DERIVED_OP_SYMBOLS[dm.op]
+    formula = f"{dm.left_column} {symbol} {dm.right_column}"
+    raw_label = (dm.label or "").strip()
+    display_col = raw_label if raw_label else formula
+    if display_col in df.columns:
+        display_col = f"{display_col} (calculated)"
+
+    work_df = df.copy()
+    left = pd.to_numeric(work_df[dm.left_column], errors="coerce")
+    right = pd.to_numeric(work_df[dm.right_column], errors="coerce")
+
+    if dm.op == "multiply":
+        derived = left * right
+    elif dm.op == "add":
+        derived = left + right
+    elif dm.op == "subtract":
+        derived = left - right
+    elif dm.op == "divide":
+        derived = left / right.replace(0, np.nan)
+    else:
+        raise IntentValidationError(f"Unsupported derived operator '{dm.op}'.")
+
+    work_df[display_col] = derived.replace([np.inf, -np.inf], np.nan)
+    exec_intent = intent.model_copy(update={"metric_column": display_col})
+    source_cols = (
+        [dm.left_column] if dm.left_column == dm.right_column else [dm.left_column, dm.right_column]
+    )
+    return work_df, exec_intent, display_col, formula, source_cols
+
+
+def _attach_derived_audit(
+    response: AnalysisResponse,
+    derived_col: str | None,
+    formula: str | None,
+    source_cols: list[str],
+) -> AnalysisResponse:
+    """Attach the exact formula and real source columns to CalculationAudit."""
+    if not derived_col or not formula or response.audit is None:
+        return response
+
+    cleaned_cols: list[str] = []
+    for col in response.audit.columns_used:
+        if col == derived_col:
+            for src in source_cols:
+                if src not in cleaned_cols:
+                    cleaned_cols.append(src)
+        elif col not in cleaned_cols:
+            cleaned_cols.append(col)
+
+    response.audit.columns_used = cleaned_cols
+    response.audit.formula = formula
+    return response
+
+
 def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisResponse:
     """Validate and deterministically execute an AnalysisIntent on a ParsedCSV."""
     t0 = time.perf_counter()
@@ -199,13 +284,17 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
             headline=intent.reason or "This question cannot be answered directly from the dataset.",
             explanation=intent.reason
             or "Try rephrasing with exact column names or one of the 10 supported operations.",
-            suggested_alternative=intent.suggested_alternative,
+            suggested_alternative=intent.suggested_alternative
+            or _build_available_columns_hint(parsed.column_types),
         )
 
     df = parsed.df
     rows_scanned = len(df)
     filtered, filters_applied = _apply_filters(df, parsed.column_types, intent.filters)
     rows_matched = len(filtered)
+    filtered, exec_intent, derived_col, derived_formula, derived_sources = (
+        _materialize_derived_metric(filtered, intent)
+    )
 
     if op == "describe_dataset":
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -230,13 +319,13 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
         )
 
     if op == "aggregate":
-        agg: AggFunc = intent.agg or "count"
-        value, nulls_excluded = _compute_agg(filtered, intent.metric_column, agg)
+        agg: AggFunc = exec_intent.agg or "count"
+        value, nulls_excluded = _compute_agg(filtered, exec_intent.metric_column, agg)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-        col_label = intent.metric_column or "rows"
-        readable_col = human_col(intent.metric_column)
+        col_label = exec_intent.metric_column or "rows"
+        readable_col = human_col(exec_intent.metric_column)
         readable_agg = human_agg(agg)
-        return AnalysisResponse(
+        response = AnalysisResponse(
             status="ok",
             headline=f"{readable_agg.capitalize()} {readable_col}: {value:,.2f}",
             explanation=(
@@ -252,7 +341,7 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
             ),
             audit=CalculationAudit(
                 operation=op,
-                columns_used=[c for c in [intent.metric_column] if c],
+                columns_used=[c for c in [exec_intent.metric_column] if c],
                 filters_applied=filters_applied,
                 rows_scanned=rows_scanned,
                 rows_matched=rows_matched,
@@ -261,17 +350,18 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
                 execution_ms=elapsed_ms,
             ),
         )
+        return _attach_derived_audit(response, derived_col, derived_formula, derived_sources)
 
     if op in ("group_aggregate", "top_n"):
-        assert intent.group_by is not None
-        agg = intent.agg or "sum"
-        pairs = _compute_grouped_agg(filtered, intent.group_by, intent.metric_column, agg)
-        reverse = (intent.direction or "desc") == "desc"
+        assert exec_intent.group_by is not None
+        agg = exec_intent.agg or "sum"
+        pairs = _compute_grouped_agg(filtered, exec_intent.group_by, exec_intent.metric_column, agg)
+        reverse = (exec_intent.direction or "desc") == "desc"
         pairs.sort(key=lambda item: item[1], reverse=reverse)
 
         grand_total = sum(v for _, v in pairs) if agg in ("sum", "count") else 0.0
         if op == "top_n":
-            limit = intent.n or 5
+            limit = exec_intent.n or 5
             pairs = pairs[:limit]
 
         points = [
@@ -283,20 +373,20 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
             for label, val in pairs
         ]
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-        metric_label = intent.metric_column or "rows"
-        readable_metric = human_col(intent.metric_column)
-        readable_group = human_col(intent.group_by)
+        metric_label = exec_intent.metric_column or "rows"
+        readable_metric = human_col(exec_intent.metric_column)
+        readable_group = human_col(exec_intent.group_by)
         readable_agg = human_agg(agg)
-        rank_word = "Lowest" if intent.direction == "asc" else "Highest"
+        rank_word = "Lowest" if exec_intent.direction == "asc" else "Highest"
         top_preview = (
             f"{points[0].label} ({points[0].value:,.2f})" if points else "No matching rows"
         )
-        return AnalysisResponse(
+        response = AnalysisResponse(
             status="ok",
             headline=f"{rank_word} by {readable_agg} {readable_metric}: {top_preview}",
             explanation=f"Grouped {rows_matched:,} matching rows by {readable_group}.",
             data={
-                "group_by": intent.group_by,
+                "group_by": exec_intent.group_by,
                 "metric": metric_label,
                 "agg": agg,
                 "groups": [
@@ -307,13 +397,13 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
             chart=ChartSpec(
                 chart_type="horizontal_bar" if op == "top_n" else "bar",
                 title=f"{readable_agg.capitalize()} {readable_metric} by {readable_group}",
-                x_label=intent.group_by,
+                x_label=exec_intent.group_by,
                 y_label=metric_label,
                 points=points,
             ),
             audit=CalculationAudit(
                 operation=op,
-                columns_used=[c for c in [intent.group_by, intent.metric_column] if c],
+                columns_used=[c for c in [exec_intent.group_by, exec_intent.metric_column] if c],
                 filters_applied=filters_applied,
                 rows_scanned=rows_scanned,
                 rows_matched=rows_matched,
@@ -321,6 +411,7 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
                 execution_ms=elapsed_ms,
             ),
         )
+        return _attach_derived_audit(response, derived_col, derived_formula, derived_sources)
 
     if op == "filter_rows":
         result_df = filtered
@@ -353,36 +444,39 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
         )
 
     if op == "time_series":
-        return run_time_series(
+        response = run_time_series(
             parsed,
             filtered,
-            intent,
+            exec_intent,
             filters_applied=filters_applied,
             rows_scanned=rows_scanned,
             t0=t0,
             grouped_agg_fn=_compute_grouped_agg,
         )
+        return _attach_derived_audit(response, derived_col, derived_formula, derived_sources)
 
     if op == "compare":
-        return run_compare(
+        response = run_compare(
             parsed,
             filtered,
-            intent,
+            exec_intent,
             filters_applied=filters_applied,
             rows_scanned=rows_scanned,
             t0=t0,
             agg_fn=_compute_agg,
         )
+        return _attach_derived_audit(response, derived_col, derived_formula, derived_sources)
 
     if op == "distribution":
-        return run_distribution(
+        response = run_distribution(
             parsed,
             filtered,
-            intent,
+            exec_intent,
             filters_applied=filters_applied,
             rows_scanned=rows_scanned,
             t0=t0,
         )
+        return _attach_derived_audit(response, derived_col, derived_formula, derived_sources)
 
     if op == "correlation":
         return run_correlation(
