@@ -8,7 +8,7 @@ import pandas as pd
 from app.schemas.analysis import AnalysisResponse, CalculationAudit, ChartPoint, ChartSpec
 from app.schemas.intent import AggFunc, AnalysisIntent
 from app.services.csv_parser import ParsedCSV
-from app.services.formatting import human_agg, human_col
+from app.services.formatting import human_agg_metric, human_col
 
 AggFn = Callable[[pd.DataFrame, str | None, AggFunc], tuple[float, int]]
 GroupedAggFn = Callable[[pd.DataFrame, str, str | None, AggFunc], list[tuple[str, float]]]
@@ -50,18 +50,15 @@ def run_time_series(
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     metric_label = intent.metric_column or "rows"
-    readable_metric = human_col(intent.metric_column)
-    readable_agg = human_agg(agg)
+    agg_metric = human_agg_metric(agg, intent.metric_column)
     return AnalysisResponse(
         status="ok",
-        headline=(
-            f"{freq.capitalize()} {readable_agg} {readable_metric} across {len(points)} periods."
-        ),
+        headline=f"{freq.capitalize()} {agg_metric} across {len(points)} periods.",
         explanation=f"Grouped {len(ts_df):,} dated rows by {freq} using {human_col(date_col)}.",
         data={"freq": freq, "series": {p.label: p.value for p in points}},
         chart=ChartSpec(
             chart_type="line",
-            title=f"{freq.capitalize()} {readable_agg} {readable_metric}",
+            title=f"{freq.capitalize()} {agg_metric}",
             x_label=date_col,
             y_label=metric_label,
             points=points,
