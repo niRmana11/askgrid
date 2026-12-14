@@ -16,7 +16,7 @@ from app.services.engine_advanced import (
     run_quality_report,
     run_time_series,
 )
-from app.services.formatting import human_agg, human_col
+from app.services.formatting import human_agg_metric, human_col
 from app.services.intent_validator import IntentValidationError, validate_intent
 
 
@@ -323,20 +323,19 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
         value, nulls_excluded = _compute_agg(filtered, exec_intent.metric_column, agg)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         col_label = exec_intent.metric_column or "rows"
-        readable_col = human_col(exec_intent.metric_column)
-        readable_agg = human_agg(agg)
+        agg_metric = human_agg_metric(agg, exec_intent.metric_column)
         response = AnalysisResponse(
             status="ok",
-            headline=f"{readable_agg.capitalize()} {readable_col}: {value:,.2f}",
+            headline=f"{agg_metric.capitalize()}: {value:,.2f}",
             explanation=(
-                f"Calculated {readable_agg} {readable_col} "
+                f"Calculated {agg_metric} "
                 f"across {rows_matched:,} matching rows"
                 + (f" ({nulls_excluded} missing values skipped)." if nulls_excluded else ".")
             ),
             data={"value": value, "agg": agg, "column": col_label},
             chart=ChartSpec(
                 chart_type="kpi",
-                title=f"{readable_agg.capitalize()} {readable_col}",
+                title=agg_metric.capitalize(),
                 points=[ChartPoint(label=col_label, value=value)],
             ),
             audit=CalculationAudit(
@@ -374,16 +373,15 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
         ]
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         metric_label = exec_intent.metric_column or "rows"
-        readable_metric = human_col(exec_intent.metric_column)
+        agg_metric = human_agg_metric(agg, exec_intent.metric_column)
         readable_group = human_col(exec_intent.group_by)
-        readable_agg = human_agg(agg)
         rank_word = "Lowest" if exec_intent.direction == "asc" else "Highest"
         top_preview = (
             f"{points[0].label} ({points[0].value:,.2f})" if points else "No matching rows"
         )
         response = AnalysisResponse(
             status="ok",
-            headline=f"{rank_word} by {readable_agg} {readable_metric}: {top_preview}",
+            headline=f"{rank_word} by {agg_metric}: {top_preview}",
             explanation=f"Grouped {rows_matched:,} matching rows by {readable_group}.",
             data={
                 "group_by": exec_intent.group_by,
@@ -396,7 +394,7 @@ def execute_intent(parsed: ParsedCSV, raw_intent: AnalysisIntent) -> AnalysisRes
             },
             chart=ChartSpec(
                 chart_type="horizontal_bar" if op == "top_n" else "bar",
-                title=f"{readable_agg.capitalize()} {readable_metric} by {readable_group}",
+                title=f"{agg_metric.capitalize()} by {readable_group}",
                 x_label=exec_intent.group_by,
                 y_label=metric_label,
                 points=points,
