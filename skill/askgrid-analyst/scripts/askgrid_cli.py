@@ -29,7 +29,6 @@ from askgrid_core.services.intent_validator import IntentValidationError  # noqa
 from askgrid_core.services.xlsx_parser import parse_xlsx_bytes  # noqa: E402
 
 _REJECTED_EXCEL_EXTENSIONS = frozenset({".xlsm", ".xls", ".xlsb"})
-_WEB_UI_URL = "https://askgrid.pages.dev/"
 
 
 def _load_spreadsheet(
@@ -107,7 +106,6 @@ def _cmd_profile(args: argparse.Namespace) -> int:
         "active_sheet": active_sheet,
         "columns": columns,
         "privacy_notice": "Schema-only profile: zero raw rows or cell values are included.",
-        "web_ui": _WEB_UI_URL,
     }
     print(json.dumps(output, indent=2))
     return 0
@@ -132,7 +130,6 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     payload["active_sheet"] = active_sheet
     payload["available_sheets"] = available_sheets
-    payload["web_ui"] = _WEB_UI_URL
     print(json.dumps(payload, indent=2))
     return 0
 
