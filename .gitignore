@@ -225,3 +225,6 @@ __marimo__/
 # Frontend (Node / Vite)
 node_modules/
 .env.local
+
+# macOS Finder metadata
+.DS_Store
