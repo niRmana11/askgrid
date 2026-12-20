@@ -5,6 +5,10 @@ interface UploadPanelProps {
   errorMessage: string | null
   onUploadFile: (file: File) => void
   onLoadSample: () => void
+  badge?: string
+  headlineLead?: string
+  headlineHighlight?: string
+  subheadline?: string
 }
 
 export function UploadPanel({
@@ -12,6 +16,10 @@ export function UploadPanel({
   errorMessage,
   onUploadFile,
   onLoadSample,
+  badge = 'Private · Accurate · Free Beta',
+  headlineLead = 'Ask your spreadsheet anything.',
+  headlineHighlight = 'Trust every number.',
+  subheadline = 'Upload a CSV or Excel (.xlsx) file and ask questions in plain English. Get instant charts, exact calculations, and a clear explanation of how every answer was found.',
 }: UploadPanelProps) {
   const [isDragging, setIsDragging] = useState(false)
 
@@ -37,15 +45,14 @@ export function UploadPanel({
       <div className="text-center space-y-4">
         <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm font-medium text-emerald-300">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          Private · Accurate · Free Beta
+          {badge}
         </div>
         <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-          Ask your spreadsheet anything.{' '}
-          <span className="text-emerald-400">Trust every number.</span>
+          {headlineLead}{' '}
+          <span className="text-emerald-400">{headlineHighlight}</span>
         </h1>
         <p className="text-slate-300 text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto">
-          Upload a CSV or Excel (.xlsx) file and ask questions in plain English. Get instant charts,
-          exact calculations, and a clear explanation of how every answer was found.
+          {subheadline}
         </p>
       </div>
 

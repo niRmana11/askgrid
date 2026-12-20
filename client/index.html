@@ -11,47 +11,129 @@
   <meta name="theme-color" content="#06130E" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="wz4udh9ITuOCrK21fGGkPNSvle0PUZkuhMZLNO1toKs" />
-  <title>AskGrid - Free AI Excel (.xlsx) &amp; CSV Analyst</title>
+  <title>AskGrid - Free Privacy-First AI Excel (.xlsx) &amp; CSV Analyst</title>
   <meta name="description"
-    content="Upload any Excel (.xlsx) or CSV spreadsheet and ask questions in plain English. Get instant verified charts and exact calculations without sending your rows to AI. Free, no signup." />
+    content="Upload any Excel (.xlsx) or CSV spreadsheet and ask questions in plain English. Get verified charts, safe formulas, and exact Python math without sending raw rows to AI. Free, no signup." />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://askgrid.pages.dev/" />
 
   <!-- Open Graph / Social Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://askgrid.pages.dev/" />
-  <meta property="og:title" content="AskGrid — Ask Your Excel &amp; CSV Anything. Trust Every Number." />
+  <meta property="og:title" content="AskGrid - Ask Your Excel &amp; CSV Anything. Trust Every Number." />
   <meta property="og:description"
     content="Privacy-first AI spreadsheet analyst. Zero raw rows sent to AI, deterministic Python math, instant charts, and a clear audit trail." />
   <meta property="og:image" content="https://askgrid.pages.dev/og-image.png" />
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AskGrid — Free AI Excel &amp; CSV Analyst" />
+  <meta name="twitter:title" content="AskGrid - Free Privacy-First AI Excel &amp; CSV Analyst" />
   <meta name="twitter:description"
     content="Upload .xlsx or .csv, ask in plain English, get verified charts with zero AI math hallucinations." />
   <meta name="twitter:image" content="https://askgrid.pages.dev/og-image.png" />
 
-  <!-- Structured Data for Google Search -->
+  <!-- Structured Data for Google Search & AI Search Engines -->
   <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "AskGrid",
-        "url": "https://askgrid.pages.dev/",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "description": "Privacy-first AI spreadsheet analyst for Excel (.xlsx) and CSV files with deterministic calculations and verifiable audit trails."
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "AskGrid",
+            "url": "https://askgrid.pages.dev/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "softwareVersion": "1.1.3",
+            "isAccessibleForFree": true,
+            "screenshot": "https://askgrid.pages.dev/og-image.png",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Schema-only AI intent routing (zero raw spreadsheet rows sent to LLMs)",
+              "Deterministic Python and Pandas calculation engine with zero exec()",
+              "Safe derived row formulas including units * price and revenue - cost",
+              "Multi-sheet Excel (.xlsx) and CSV parsing with macro and ZIP-bomb protection",
+              "Interactive charts with 1-click 2x PNG export and transparent audit trail",
+              "No signup required with automatic 60-minute session deletion"
+            ],
+            "description": "Privacy-first AI spreadsheet analyst for Excel (.xlsx) and CSV files with deterministic Python calculations and verifiable audit trails."
+          },
+          {
+            "@type": "HowTo",
+            "name": "How to analyze an Excel or CSV file privately with AskGrid",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "name": "Upload your .xlsx or .csv file",
+                "text": "Drop any Excel or CSV spreadsheet into AskGrid, or click Try Sample Dataset. Only column names and inferred types are profiled for the AI."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Ask a question in plain English",
+                "text": "Ask for totals, averages, rankings, trends, comparisons, data quality checks, or derived formulas like quantity times unit price."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Verify the audit trail and export",
+                "text": "Open Show how this was calculated to inspect the exact columns, formula, filters, and rows checked, then download the chart as a crisp PNG."
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does AskGrid send my raw Excel or CSV rows to ChatGPT or an LLM?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. AskGrid uses schema-only AI routing. Only your column headers and inferred data types are sent to the AI to create a structured query plan. Your raw spreadsheet rows stay on the Python calculation backend."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does AskGrid avoid AI math hallucinations?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The AI never calculates numbers. It selects from 10 allowlisted analytical operations and safe binary row formulas (such as multiply, add, subtract, and divide), and deterministic Python and Pandas compute the exact result."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What file types and spreadsheet sizes are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "AskGrid supports standard CSV files and multi-sheet Excel (.xlsx) workbooks up to 10 MB. Macro-enabled files (.xlsm) and disguised macros are blocked automatically for security."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How long are uploaded files kept?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Uploaded files are temporary and automatically deleted after 60 minutes, or immediately whenever you click Delete Session Data. No account or login is required."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can AskGrid calculate formulas like units times price when no total column exists?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. AskGrid supports safe derived metrics across numeric columns, such as Quantity times Unit Cost or Revenue minus Cost, and displays the exact computed formula inside the audit panel."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 </head>
 
 <body class="bg-slate-950 text-slate-100 antialiased">
-  <div id="root"></div>
+  <div id="root"><!--app-html--></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

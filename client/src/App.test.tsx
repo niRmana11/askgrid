@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import { SEO_PAGES, buildStructuredData } from './seo/pages'
 import type { DatasetSessionResponse } from './types/api'
 
 const MOCK_SESSION: DatasetSessionResponse = {
@@ -53,12 +54,16 @@ afterEach(() => {
 })
 
 describe('App dataset workspace', () => {
-  it('renders upload panel, sample button, and AI privacy notice', () => {
+  it('renders upload panel, sample button, AI privacy notice, and below-the-fold guide', () => {
     render(<App />)
 
     expect(screen.getByText('AskGrid')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try Sample Dataset' })).toBeInTheDocument()
     expect(screen.getByText(/Privacy & AI Processing Notice/i)).toBeInTheDocument()
+    expect(
+      screen.getByText('How AskGrid analyzes spreadsheets without seeing your rows'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('AskGrid vs pasting spreadsheets into ChatGPT')).toBeInTheDocument()
   })
 
   it('loads sample dataset, navigates interactive tabs with preview search, and deletes session', async () => {
@@ -79,6 +84,9 @@ describe('App dataset workspace', () => {
 
     await waitFor(() => {
       expect(screen.getByText('orders_sample.csv')).toBeInTheDocument()
+      expect(
+        screen.queryByText('How AskGrid analyzes spreadsheets without seeing your rows'),
+      ).not.toBeInTheDocument()
     })
 
     // Switch to Data Preview tab and filter rows interactively
@@ -195,5 +203,90 @@ describe('App dataset workspace', () => {
     expect(screen.getByText('Saved Work & Weekly Reports')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close Pro waitlist dialog' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('renders dedicated SEO landing page content and navigates via footer links', () => {
+    window.scrollTo = vi.fn()
+    render(<App initialPath="/chatgpt-excel-alternative" />)
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /A private ChatGPT alternative for Excel & CSV\./i,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Why teams switch from ChatGPT to AskGrid for spreadsheets'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Data Quality Checker' }))
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Check CSV & Excel data quality in one click\./i,
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('ChatGPT / Raw AI Chat')).not.toBeInTheDocument()
+  })
+
+  it('runs a 1-click live demo prompt directly from an SEO landing page', async () => {
+    window.scrollTo = vi.fn()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => MOCK_SESSION })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          status: 'ok',
+          headline: 'Data quality report: 0 missing values, 0 duplicates',
+          explanation: 'Scanned 24 rows across 2 columns.',
+          data: {},
+          rows: [],
+          chart: null,
+          audit: {
+            operation: 'quality_report',
+            columns_used: ['order_id', 'revenue'],
+            formula: null,
+            filters_applied: [],
+            rows_scanned: 24,
+            rows_matched: 24,
+            nulls_excluded: 0,
+            date_format_used: 'ISO (YYYY-MM-DD)',
+            execution_ms: 2.1,
+          },
+          suggested_alternative: null,
+        }),
+      })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<App initialPath="/csv-data-quality-checker" />)
+    fireEvent.click(
+      screen.getByRole('button', { name: /Run a full data quality check on this dataset/i }),
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Data quality report: 0 missing values, 0 duplicates'),
+      ).toBeInTheDocument()
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('defines 8 unique SEO pages with valid structured data and zero em-dashes', () => {
+    expect(SEO_PAGES).toHaveLength(8)
+    const paths = new Set(SEO_PAGES.map((p) => p.path))
+    const titles = new Set(SEO_PAGES.map((p) => p.title))
+    expect(paths.size).toBe(8)
+    expect(titles.size).toBe(8)
+
+    for (const page of SEO_PAGES) {
+      const jsonLd = JSON.stringify(buildStructuredData(page))
+      expect(jsonLd).not.toContain('\u2014')
+      expect(page.title).not.toContain('\u2014')
+      expect(page.description).not.toContain('\u2014')
+      if (page.path !== '/') {
+        expect(jsonLd).toContain('BreadcrumbList')
+      }
+    }
   })
 })

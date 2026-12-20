@@ -1,0 +1,35 @@
+# AskGrid
+
+> Free, privacy-first AI Excel (.xlsx) and CSV spreadsheet analyst with deterministic Python/Pandas math, verifiable calculation audit trails, and zero raw rows sent to an LLM.
+
+## Core Architecture & Privacy Guarantees
+- Schema-Only AI Routing: Only column headers and inferred data types are sent to the AI to generate a validated JSON query plan. Raw spreadsheet rows never leave the calculation backend.
+- Deterministic Python/Pandas Execution: Zero server-side exec() or eval(). All totals, averages, rankings, trends, comparisons, correlations, and data quality checks run directly in Python.
+- Safe Derived Metrics: Supports allowlisted row-level binary formulas (multiply, add, subtract, divide) such as units * price and revenue - cost with safe divide-by-zero handling.
+- Transparent Audit Trail: Every answer includes a "Show how this was calculated" panel showing exact operation, columns used, formula computed, filters applied, rows scanned, and nulls excluded.
+- Hardened File Security: Multi-sheet .xlsx support with ZIP magic-byte validation, macro blocking (.xlsm / vbaProject.bin), ZIP-bomb size caps, and defusedxml protection.
+- Ephemeral Storage: No account or login required. Uploaded files auto-delete after 60 minutes, or immediately with one click.
+
+## Supported Operations
+- Dataset overview & profiling (missing values, duplicates, types, messy date/currency cleanup)
+- Aggregations (sum, mean, median, min, max, count) and grouped breakdowns with percentage share
+- Top/Bottom N rankings (auto horizontal bar charts for >7 items)
+- Time-series trends (daily, weekly, monthly, quarterly, yearly)
+- Side-by-side group comparisons (e.g. City A vs City B)
+- Distribution histograms, Pearson correlations, filtered row lookups, and data quality / IQR outlier reports
+- Interactive charts with 1-click 2x PNG export
+
+## Dedicated Tool & Guide Pages
+- Flagship AI Excel & CSV Analyst: https://askgrid.pages.dev/
+- Private ChatGPT Alternative for Excel & CSV: https://askgrid.pages.dev/chatgpt-excel-alternative
+- Free Online CSV Analyzer (No Signup): https://askgrid.pages.dev/analyze-csv-online
+- Free AI Excel (.xlsx) Multi-Sheet Analyzer: https://askgrid.pages.dev/ai-excel-analyzer
+- Free CSV & Excel Data Quality Checker: https://askgrid.pages.dev/csv-data-quality-checker
+- Free AI Excel & CSV Chart Generator (2x PNG): https://askgrid.pages.dev/excel-chart-generator
+- Sales & Inventory Spreadsheet Analyzer (Auto Formulas): https://askgrid.pages.dev/sales-spreadsheet-analyzer
+- Schema-Only Privacy & Deterministic Audit Methodology: https://askgrid.pages.dev/privacy-and-methodology
+
+## External Links
+- Source Code (GitHub): https://github.com/niRmana11/askgrid
+- Local AI Agent Skill for Claude Code & Cursor (Free on Agensi): https://www.agensi.io/skills/askgrid-private-excel-csv-data-analyst
+- Architecture Deep Dive (Medium): https://medium.com/@nirmanaH/why-i-stopped-pasting-excel-files-into-chatgpt-and-built-a-privacy-first-python-alternative-59eda1bb830e
