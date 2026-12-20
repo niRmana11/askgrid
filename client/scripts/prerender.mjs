@@ -102,9 +102,8 @@ async function main() {
     if (page.path === '/') {
       fs.writeFileSync(templatePath, finalHtml, 'utf-8')
     } else {
-      const routeDir = path.join(distDir, page.path.replace(/^\/+/, ''))
-      fs.mkdirSync(routeDir, { recursive: true })
-      fs.writeFileSync(path.join(routeDir, 'index.html'), finalHtml, 'utf-8')
+      const slug = page.path.replace(/^\/+/, '')
+      fs.writeFileSync(path.join(distDir, `${slug}.html`), finalHtml, 'utf-8')
     }
   }
 
