@@ -329,7 +329,7 @@ function App({ initialPath }: AppProps) {
         <div className="max-w-5xl mx-auto space-y-3">
           <nav
             aria-label="Spreadsheet tools and guides"
-            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs"
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs"
           >
             {SEO_PAGES.map((page) => {
               const isCurrent = page.path === activePage.path
@@ -341,8 +341,8 @@ function App({ initialPath }: AppProps) {
                   aria-current={isCurrent ? 'page' : undefined}
                   className={
                     isCurrent
-                      ? 'font-semibold text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200 transition'
+                      ? 'inline-flex items-center rounded-md px-2 py-2 font-semibold text-emerald-300'
+                      : 'inline-flex items-center rounded-md px-2 py-2 text-slate-400 hover:text-slate-200 transition'
                   }
                 >
                   {page.navLabel}
@@ -350,12 +350,12 @@ function App({ initialPath }: AppProps) {
               )
             })}
           </nav>
-          <p>
+          <p className="leading-relaxed">
             AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers ·{' '}
             <button
               type="button"
               onClick={() => setShowProModal(true)}
-              className="font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center py-1.5 font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
             >
               Join AskGrid Pro Waitlist
             </button>

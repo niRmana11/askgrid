@@ -588,7 +588,7 @@ export function buildStructuredData(page: SeoPageConfig): Record<string, unknown
             url: canonicalUrl,
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web',
-            softwareVersion: '1.1.3',
+            softwareVersion: '1.1.4',
             isAccessibleForFree: true,
             screenshot: `${SITE_ORIGIN}/og-image.png`,
             offers: {
