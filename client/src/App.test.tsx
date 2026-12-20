@@ -53,12 +53,16 @@ afterEach(() => {
 })
 
 describe('App dataset workspace', () => {
-  it('renders upload panel, sample button, and AI privacy notice', () => {
+  it('renders upload panel, sample button, AI privacy notice, and below-the-fold guide', () => {
     render(<App />)
 
     expect(screen.getByText('AskGrid')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try Sample Dataset' })).toBeInTheDocument()
     expect(screen.getByText(/Privacy & AI Processing Notice/i)).toBeInTheDocument()
+    expect(
+      screen.getByText('How AskGrid analyzes spreadsheets without seeing your rows'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('AskGrid vs pasting spreadsheets into ChatGPT')).toBeInTheDocument()
   })
 
   it('loads sample dataset, navigates interactive tabs with preview search, and deletes session', async () => {
@@ -79,6 +83,9 @@ describe('App dataset workspace', () => {
 
     await waitFor(() => {
       expect(screen.getByText('orders_sample.csv')).toBeInTheDocument()
+      expect(
+        screen.queryByText('How AskGrid analyzes spreadsheets without seeing your rows'),
+      ).not.toBeInTheDocument()
     })
 
     // Switch to Data Preview tab and filter rows interactively
