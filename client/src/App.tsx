@@ -10,6 +10,7 @@ import {
 } from './api/askgridApi'
 import { AskWorkspace, type QAItem } from './components/AskWorkspace'
 import { DataPreviewTable } from './components/DataPreviewTable'
+import { LandingSeoSection } from './components/LandingSeoSection'
 import { ColumnsExplorer, ProfileSummary } from './components/ProfileSummary'
 import { UploadPanel } from './components/UploadPanel'
 import { ProWaitlistModal } from './components/ProWaitlistModal'
@@ -36,6 +37,7 @@ function App() {
       const result = await uploadCsv(file, sheetName)
       setUploadedFile(file)
       setSession(result)
+      void import('./components/ResultChart')
       setActiveTab('ask')
       setQaHistory([])
       setAskError(null)
@@ -54,6 +56,7 @@ function App() {
     try {
       const result = await loadSampleDataset()
       setSession(result)
+      void import('./components/ResultChart')
       setUploadedFile(null)
       setActiveTab('ask')
       setQaHistory([])
@@ -136,12 +139,15 @@ function App() {
       <main className="flex-1 px-6 py-8">
         <div className="max-w-6xl mx-auto space-y-6">
           {!session ? (
-            <UploadPanel
-              isLoading={isLoading}
-              errorMessage={errorMessage}
-              onUploadFile={handleUploadFile}
-              onLoadSample={handleLoadSample}
-            />
+            <>
+              <UploadPanel
+                isLoading={isLoading}
+                errorMessage={errorMessage}
+                onUploadFile={handleUploadFile}
+                onLoadSample={handleLoadSample}
+              />
+              <LandingSeoSection />
+            </>
           ) : (
             <>
               {errorMessage && (

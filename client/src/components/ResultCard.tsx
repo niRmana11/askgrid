@@ -1,8 +1,11 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 
 import type { AnalysisResponse, ChartType } from '../types/api'
 import { downloadChartAsPng } from '../utils/exportChartPng'
-import { ResultChart } from './ResultChart'
+
+const ResultChart = lazy(() =>
+  import('./ResultChart').then((mod) => ({ default: mod.ResultChart })),
+)
 
 interface ResultCardProps {
   question: string
@@ -147,7 +150,16 @@ export function ResultCard({ question, response, onFeedback, onOpenPro }: Result
       </div>
 
       <div ref={chartContainerRef}>
-        <ResultChart chart={response.chart} rows={response.rows} data={response.data} />
+        <Suspense
+          fallback={
+            <div
+              className="h-48 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse"
+              aria-label="Loading chart"
+            />
+          }
+        >
+          <ResultChart chart={response.chart} rows={response.rows} data={response.data} />
+        </Suspense>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
@@ -171,8 +183,8 @@ export function ResultCard({ question, response, onFeedback, onOpenPro }: Result
             onClick={() => void handleRate(true)}
             aria-label="Mark answer helpful"
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'up'
-                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
+              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+              : 'border-slate-700 hover:border-emerald-500/60 text-slate-200 disabled:opacity-50'
               }`}
           >
             Correct
@@ -183,8 +195,8 @@ export function ResultCard({ question, response, onFeedback, onOpenPro }: Result
             onClick={() => void handleRate(false)}
             aria-label="Mark answer wrong"
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition cursor-pointer ${rated === 'down'
-                ? 'border-rose-400 bg-rose-500/20 text-rose-200'
-                : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
+              ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+              : 'border-slate-700 hover:border-rose-500/60 text-slate-200 disabled:opacity-50'
               }`}
           >
             Wrong
