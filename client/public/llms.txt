@@ -19,8 +19,17 @@
 - Distribution histograms, Pearson correlations, filtered row lookups, and data quality / IQR outlier reports
 - Interactive charts with 1-click 2x PNG export
 
-## Links
-- Live Web App (Free, No Signup): https://askgrid.pages.dev/
+## Dedicated Tool & Guide Pages
+- Flagship AI Excel & CSV Analyst: https://askgrid.pages.dev/
+- Private ChatGPT Alternative for Excel & CSV: https://askgrid.pages.dev/chatgpt-excel-alternative
+- Free Online CSV Analyzer (No Signup): https://askgrid.pages.dev/analyze-csv-online
+- Free AI Excel (.xlsx) Multi-Sheet Analyzer: https://askgrid.pages.dev/ai-excel-analyzer
+- Free CSV & Excel Data Quality Checker: https://askgrid.pages.dev/csv-data-quality-checker
+- Free AI Excel & CSV Chart Generator (2x PNG): https://askgrid.pages.dev/excel-chart-generator
+- Sales & Inventory Spreadsheet Analyzer (Auto Formulas): https://askgrid.pages.dev/sales-spreadsheet-analyzer
+- Schema-Only Privacy & Deterministic Audit Methodology: https://askgrid.pages.dev/privacy-and-methodology
+
+## External Links
 - Source Code (GitHub): https://github.com/niRmana11/askgrid
 - Local AI Agent Skill for Claude Code & Cursor (Free on Agensi): https://www.agensi.io/skills/askgrid-private-excel-csv-data-analyst
 - Architecture Deep Dive (Medium): https://medium.com/@nirmanaH/why-i-stopped-pasting-excel-files-into-chatgpt-and-built-a-privacy-first-python-alternative-59eda1bb830e

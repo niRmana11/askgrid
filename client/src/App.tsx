@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 
 import {
   ApiError,
@@ -12,13 +12,23 @@ import { AskWorkspace, type QAItem } from './components/AskWorkspace'
 import { DataPreviewTable } from './components/DataPreviewTable'
 import { LandingSeoSection } from './components/LandingSeoSection'
 import { ColumnsExplorer, ProfileSummary } from './components/ProfileSummary'
-import { UploadPanel } from './components/UploadPanel'
 import { ProWaitlistModal } from './components/ProWaitlistModal'
+import { UploadPanel } from './components/UploadPanel'
+import { SEO_PAGES, getCanonicalUrl, normalizePath, resolveSeoPage } from './seo/pages'
 import type { DatasetSessionResponse } from './types/api'
 
 type WorkspaceTab = 'ask' | 'preview' | 'columns'
 
-function App() {
+interface AppProps {
+  initialPath?: string
+}
+
+function App({ initialPath }: AppProps) {
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizePath(
+      initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    ),
+  )
   const [session, setSession] = useState<DatasetSessionResponse | null>(null)
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('ask')
   const [isLoading, setIsLoading] = useState(false)
@@ -29,6 +39,42 @@ function App() {
   const [askError, setAskError] = useState<string | null>(null)
   const [uploadedFile, setUploadedFile] = useState<File | null>(null)
   const [showProModal, setShowProModal] = useState(false)
+
+  const activePage = resolveSeoPage(currentPath)
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(normalizePath(window.location.pathname))
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  useEffect(() => {
+    document.title = activePage.title
+    const desc = document.querySelector('meta[name="description"]')
+    if (desc) desc.setAttribute('content', activePage.description)
+    const canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) canonical.setAttribute('href', getCanonicalUrl(activePage.path))
+  }, [activePage])
+
+  const handleNavigate = (event: MouseEvent<HTMLAnchorElement>, targetPath: string) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
+    event.preventDefault()
+    const normalized = normalizePath(targetPath)
+    if (normalized !== currentPath) {
+      window.history.pushState({}, '', normalized)
+      setCurrentPath(normalized)
+      setSession(null)
+      setUploadedFile(null)
+      setQaHistory([])
+      setAskError(null)
+      setErrorMessage(null)
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const handleUploadFile = async (file: File, sheetName?: string) => {
     setIsLoading(true)
@@ -66,6 +112,39 @@ function App() {
         err instanceof ApiError ? err.message : 'Could not load sample dataset. Is the API up?',
       )
     } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleRunSamplePrompt = async (question: string) => {
+    setIsLoading(true)
+    setErrorMessage(null)
+    setAskError(null)
+    try {
+      const result = await loadSampleDataset()
+      setSession(result)
+      void import('./components/ResultChart')
+      setUploadedFile(null)
+      setActiveTab('ask')
+      setQaHistory([])
+      setIsLoading(false)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+
+      setIsAsking(true)
+      try {
+        const response = await askDatasetQuestion(result.session_id, question)
+        setQaHistory([{ id: crypto.randomUUID(), question, response }])
+      } catch (err) {
+        setAskError(
+          err instanceof ApiError ? err.message : 'Could not complete analysis. Please try again.',
+        )
+      } finally {
+        setIsAsking(false)
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Could not load sample dataset. Is the API up?',
+      )
       setIsLoading(false)
     }
   }
@@ -114,13 +193,17 @@ function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/90 backdrop-blur px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <a
+            href="/"
+            onClick={(e) => handleNavigate(e, '/')}
+            className="flex items-center gap-3 hover:opacity-90 transition"
+          >
             <img src="/icon.svg" alt="" className="h-7 w-7" />
             <span className="text-2xl font-bold tracking-tight text-white">AskGrid</span>
             <span className="text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 px-2.5 py-1 border border-emerald-500/30">
               Beta
             </span>
-          </div>
+          </a>
           <div className="flex items-center gap-3">
             <span className="hidden sm:inline text-sm text-slate-300 font-medium">
               Don&apos;t Scroll, Just Ask.
@@ -145,8 +228,16 @@ function App() {
                 errorMessage={errorMessage}
                 onUploadFile={handleUploadFile}
                 onLoadSample={handleLoadSample}
+                badge={activePage.badge}
+                headlineLead={activePage.headlineLead}
+                headlineHighlight={activePage.headlineHighlight}
+                subheadline={activePage.subheadline}
               />
-              <LandingSeoSection />
+              <LandingSeoSection
+                page={activePage}
+                isLoading={isLoading}
+                onRunSamplePrompt={(prompt) => void handleRunSamplePrompt(prompt)}
+              />
             </>
           ) : (
             <>
@@ -176,30 +267,33 @@ function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('ask')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'ask'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    activeTab === 'ask'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
                 >
                   Ask Questions{qaHistory.length > 0 ? ` (${qaHistory.length})` : ''}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('preview')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'preview'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    activeTab === 'preview'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
                 >
                   Data Preview ({session.profile.row_count.toLocaleString()} rows)
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('columns')}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${activeTab === 'columns'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }`}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    activeTab === 'columns'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
                 >
                   Columns &amp; Types ({session.profile.column_count})
                 </button>
@@ -231,15 +325,42 @@ function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-800/80 px-6 py-5 text-center text-sm text-slate-400">
-        AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers ·{' '}
-        <button
-          type="button"
-          onClick={() => setShowProModal(true)}
-          className="font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
-        >
-          Join AskGrid Pro Waitlist
-        </button>
+      <footer className="border-t border-slate-800/80 px-6 py-6 text-center text-sm text-slate-400">
+        <div className="max-w-5xl mx-auto space-y-3">
+          <nav
+            aria-label="Spreadsheet tools and guides"
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs"
+          >
+            {SEO_PAGES.map((page) => {
+              const isCurrent = page.path === activePage.path
+              return (
+                <a
+                  key={page.path}
+                  href={page.path}
+                  onClick={(e) => handleNavigate(e, page.path)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={
+                    isCurrent
+                      ? 'font-semibold text-emerald-300'
+                      : 'text-slate-400 hover:text-slate-200 transition'
+                  }
+                >
+                  {page.navLabel}
+                </a>
+              )
+            })}
+          </nav>
+          <p>
+            AskGrid Free Beta · Private, verified CSV &amp; Excel (.xlsx) answers ·{' '}
+            <button
+              type="button"
+              onClick={() => setShowProModal(true)}
+              className="font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+            >
+              Join AskGrid Pro Waitlist
+            </button>
+          </p>
+        </div>
       </footer>
 
       <ProWaitlistModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
